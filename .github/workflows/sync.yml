@@ -33,42 +33,24 @@ jobs:
       
       - name: Sync master branch
         run: |
-          # Switch to master branch
           git checkout master
-          
-          # Store current workflow file changes
-          git stash push .github/workflows/sync.yml || true
-          
-          # Try to merge upstream changes
-          git merge upstream/master --no-edit || true
-          
-          # Restore workflow file
-          git stash pop || true
-          
-          # Add changes and commit
-          git add .
-          git commit -m "Merge upstream master branch while preserving workflow" || echo "No changes to commit"
-          
-          # Push changes
+          git merge upstream/master -X theirs --no-edit --no-commit || true
+          git checkout HEAD -- .github/workflows/sync.yml
+          if ! git diff --cached --quiet; then
+            git commit -m "Merge upstream master branch while preserving workflow"
+          else
+            echo "No changes to commit"
+          fi
           git push origin master
       
       - name: Sync master-jdk17 branch
         run: |
-          # Switch to master-jdk17 branch
           git checkout master-jdk17 || git checkout -b master-jdk17
-          
-          # Store current workflow file changes
-          git stash push .github/workflows/sync.yml || true
-          
-          # Try to merge upstream changes
-          git merge upstream/master-jdk17 --no-edit || true
-          
-          # Restore workflow file
-          git stash pop || true
-          
-          # Add changes and commit
-          git add .
-          git commit -m "Merge upstream master-jdk17 branch while preserving workflow" || echo "No changes to commit"
-          
-          # Push changes
+          git merge upstream/master-jdk17 -X theirs --no-edit --no-commit || true
+          git checkout HEAD -- .github/workflows/sync.yml 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Merge upstream master-jdk17 branch while preserving workflow"
+          else
+            echo "No changes to commit"
+          fi
           git push origin master-jdk17
