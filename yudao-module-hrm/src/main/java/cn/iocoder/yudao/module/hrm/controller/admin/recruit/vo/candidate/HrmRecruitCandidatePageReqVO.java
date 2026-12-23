@@ -5,7 +5,6 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
@@ -14,7 +13,6 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Schema(description = "管理后台 - HRM 招聘候选人分页 Request VO")
 @Data
-@EqualsAndHashCode(callSuper = true)
 public class HrmRecruitCandidatePageReqVO extends PageParam {
 
     @Schema(description = "姓名、手机号码或邮箱，模糊匹配", example = "张三")
@@ -63,7 +61,7 @@ public class HrmRecruitCandidatePageReqVO extends PageParam {
     @Schema(description = "创建人用户编号", example = "1")
     private Long creator;
 
-    @Schema(description = "候选人状态", example = "1")
+    @Schema(description = "候选人状态，参见 HrmRecruitCandidateStatusEnum 枚举", example = "1")
     @InEnum(value = HrmRecruitCandidateStatusEnum.class, message = "候选人状态必须是 {value}")
     private Integer status;
 

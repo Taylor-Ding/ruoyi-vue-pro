@@ -60,7 +60,6 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long groupId = projectGroupService.createProjectGroup(reqVO, userId);
-
         // 断言
         PmsProjectGroupDO group = projectGroupMapper.selectById(groupId);
         assertNotNull(group);
@@ -98,7 +97,6 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         projectGroupService.updateProjectGroup(reqVO, userId);
-
         // 断言
         assertEquals("新名称", projectGroupMapper.selectById(group.getId()).getName());
     }
@@ -120,7 +118,7 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testUpdateProjectGroupSort_success() {
+    public void testUpdateProjectGroupListSort_success() {
         // mock 数据
         Long userId = randomLongId();
         PmsProjectGroupDO firstGroup = randomProjectGroupDO(userId, "分组一", 0,
@@ -135,15 +133,14 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
                 new PmsProjectGroupSortReqVO.Item().setId(secondGroup.getId()).setSort(1)));
 
         // 调用
-        projectGroupService.updateProjectGroupSort(reqVO, userId);
-
+        projectGroupService.updateProjectGroupListSort(reqVO, userId);
         // 断言
         assertEquals(2, projectGroupMapper.selectById(firstGroup.getId()).getSort());
         assertEquals(1, projectGroupMapper.selectById(secondGroup.getId()).getSort());
     }
 
     @Test
-    public void testUpdateProjectGroupSort_notOwner() {
+    public void testUpdateProjectGroupListSort_notOwner() {
         // mock 数据
         PmsProjectGroupDO group = randomProjectGroupDO(randomLongId(), "其他用户分组", 0,
                 PmsProjectGroupTypeEnum.CUSTOM.getType());
@@ -153,7 +150,7 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
                 new PmsProjectGroupSortReqVO.Item().setId(group.getId()).setSort(1)));
 
         // 调用，并断言异常
-        assertServiceException(() -> projectGroupService.updateProjectGroupSort(reqVO, randomLongId()),
+        assertServiceException(() -> projectGroupService.updateProjectGroupListSort(reqVO, randomLongId()),
                 PROJECT_GROUP_NOT_EXISTS);
     }
 
@@ -169,7 +166,6 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         projectGroupService.deleteProjectGroup(group.getId(), userId);
-
         // 断言
         assertNull(projectGroupMapper.selectById(group.getId()));
         assertNull(projectGroupRelationMapper.selectById(relation.getId()));
@@ -197,7 +193,6 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
         List<PmsProjectGroupDO> groups = projectGroupService.getProjectGroupList(userId);
         Map<Long, Integer> groupCountMap = projectGroupService.getProjectGroupCountMap(
                 userId, groups, asList(101L, 102L));
-
         // 断言
         PmsProjectGroupDO allGroup = CollUtil.getFirst(groups);
         PmsProjectGroupDO ungroupedGroup = groups.get(1);
@@ -218,7 +213,6 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
         List<PmsProjectGroupDO> groups = projectGroupService.getProjectGroupList(userId);
         Map<Long, Integer> groupCountMap = projectGroupService.getProjectGroupCountMap(
                 userId, groups, asList(101L, 102L, 103L));
-
         // 断言
         assertEquals(3, groupCountMap.get(CollUtil.getFirst(groups).getId()));
         assertEquals(2, groupCountMap.get(groups.get(1).getId()));
@@ -242,7 +236,6 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
         List<PmsProjectGroupDO> groups = projectGroupService.getProjectGroupList(userId);
         Map<Long, Integer> groupCountMap = projectGroupService.getProjectGroupCountMap(
                 userId, groups, asList(101L, 102L));
-
         // 断言
         assertEquals(2, groupCountMap.get(CollUtil.getFirst(groups).getId()));
         assertEquals(1, groupCountMap.get(groups.get(1).getId()));
@@ -267,7 +260,6 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
                 .setProjectId(projectId).setGroupId(firstGroup.getId()), userId);
         projectGroupService.moveProjectToGroup(new PmsProjectGroupMoveReqVO()
                 .setProjectId(projectId).setGroupId(secondGroup.getId()), userId);
-
         // 断言
         PmsProjectGroupRelationDO relation =
                 projectGroupRelationMapper.selectByUserIdAndProjectId(userId, projectId);
@@ -307,7 +299,6 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
         // 调用
         List<Long> projectIds = projectGroupService.filterProjectIdListByGroupId(
                 ungrouped.getId(), userId, asList(101L, 102L));
-
         // 断言
         assertEquals(asList(102L), projectIds);
     }
@@ -324,12 +315,9 @@ public class PmsProjectGroupServiceImplTest extends BaseDbUnitTest {
         // 调用
         List<Long> projectIds = projectGroupService.filterProjectIdListByGroupId(
                 customGroup.getId(), userId, asList(101L, 102L));
-
         // 断言
         assertEquals(asList(101L), projectIds);
     }
-
-    // ========== 随机对象 ==========
 
     private static PmsProjectGroupDO randomProjectGroupDO(Long userId, String name, Integer sort, Integer type) {
         return randomPojo(PmsProjectGroupDO.class, group -> group.setUserId(userId)

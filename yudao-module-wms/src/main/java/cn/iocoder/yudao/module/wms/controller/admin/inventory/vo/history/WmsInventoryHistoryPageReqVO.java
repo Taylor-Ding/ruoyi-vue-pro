@@ -1,10 +1,10 @@
 package cn.iocoder.yudao.module.wms.controller.admin.inventory.vo.history;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.wms.enums.order.WmsOrderTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
@@ -13,11 +13,9 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Schema(description = "管理后台 - WMS 库存流水分页 Request VO")
 @Data
-@EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
 public class WmsInventoryHistoryPageReqVO extends PageParam {
 
-    @Schema(description = "商品编号", example = "ITEM001")
+    @Schema(description = "商品编码", example = "ITEM001")
     private String itemCode;
 
     @Schema(description = "商品名称", example = "红富士苹果")
@@ -38,7 +36,8 @@ public class WmsInventoryHistoryPageReqVO extends PageParam {
     @Schema(description = "单据号", example = "RK202605110001")
     private String orderNo;
 
-    @Schema(description = "单据类型", example = "1")
+    @Schema(description = "单据类型，参见 WmsOrderTypeEnum 枚举", example = "1")
+    @InEnum(WmsOrderTypeEnum.class)
     private Integer orderType;
 
     @Schema(description = "操作时间")

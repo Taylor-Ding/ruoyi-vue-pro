@@ -1,7 +1,11 @@
 package cn.iocoder.yudao.module.mp.controller.admin.statistics;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
-import cn.iocoder.yudao.module.mp.controller.admin.statistics.vo.*;
+import cn.iocoder.yudao.module.mp.controller.admin.statistics.vo.MpStatisticsGetReqVO;
+import cn.iocoder.yudao.module.mp.controller.admin.statistics.vo.MpStatisticsInterfaceSummaryRespVO;
+import cn.iocoder.yudao.module.mp.controller.admin.statistics.vo.MpStatisticsUpstreamMessageRespVO;
+import cn.iocoder.yudao.module.mp.controller.admin.statistics.vo.MpStatisticsUserCumulateRespVO;
+import cn.iocoder.yudao.module.mp.controller.admin.statistics.vo.MpStatisticsUserSummaryRespVO;
 import cn.iocoder.yudao.module.mp.convert.statistics.MpStatisticsConvert;
 import cn.iocoder.yudao.module.mp.service.statistics.MpStatisticsService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,7 +35,7 @@ public class MpStatisticsController {
     private MpStatisticsService mpStatisticsService;
 
     @GetMapping("/user-summary")
-    @Operation(summary = "获得粉丝增减数据")
+    @Operation(summary = "查询粉丝增减数据")
     @PreAuthorize("@ss.hasPermission('mp:statistics:query')")
     public CommonResult<List<MpStatisticsUserSummaryRespVO>> getUserSummary(MpStatisticsGetReqVO getReqVO) {
         List<WxDataCubeUserSummary> list = mpStatisticsService.getUserSummary(
@@ -40,7 +44,7 @@ public class MpStatisticsController {
     }
 
     @GetMapping("/user-cumulate")
-    @Operation(summary = "获得粉丝累计数据")
+    @Operation(summary = "查询粉丝累计数据")
     @PreAuthorize("@ss.hasPermission('mp:statistics:query')")
     public CommonResult<List<MpStatisticsUserCumulateRespVO>> getUserCumulate(MpStatisticsGetReqVO getReqVO) {
         List<WxDataCubeUserCumulate> list = mpStatisticsService.getUserCumulate(
@@ -49,7 +53,7 @@ public class MpStatisticsController {
     }
 
     @GetMapping("/upstream-message")
-    @Operation(summary = "获取消息发送概况数据")
+    @Operation(summary = "查询消息发送概况数据")
     @PreAuthorize("@ss.hasPermission('mp:statistics:query')")
     public CommonResult<List<MpStatisticsUpstreamMessageRespVO>> getUpstreamMessage(MpStatisticsGetReqVO getReqVO) {
         List<WxDataCubeMsgResult> list = mpStatisticsService.getUpstreamMessage(
@@ -58,11 +62,12 @@ public class MpStatisticsController {
     }
 
     @GetMapping("/interface-summary")
-    @Operation(summary = "获取消息发送概况数据")
+    @Operation(summary = "查询接口分析数据")
     @PreAuthorize("@ss.hasPermission('mp:statistics:query')")
     public CommonResult<List<MpStatisticsInterfaceSummaryRespVO>> getInterfaceSummary(MpStatisticsGetReqVO getReqVO) {
         List<WxDataCubeInterfaceResult> list = mpStatisticsService.getInterfaceSummary(
                 getReqVO.getAccountId(), getReqVO.getDate());
         return success(MpStatisticsConvert.INSTANCE.convertList04(list));
     }
+
 }

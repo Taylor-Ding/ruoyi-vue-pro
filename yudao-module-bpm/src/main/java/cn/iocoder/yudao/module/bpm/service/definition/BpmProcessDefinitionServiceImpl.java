@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.bpm.service.definition;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -26,7 +27,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.addIfNotNull;
@@ -47,10 +52,10 @@ import static java.util.Collections.emptyList;
 public class BpmProcessDefinitionServiceImpl implements BpmProcessDefinitionService {
 
     @Resource
-    private RepositoryService repositoryService;
+    private BpmProcessDefinitionInfoMapper processDefinitionMapper;
 
     @Resource
-    private BpmProcessDefinitionInfoMapper processDefinitionMapper;
+    private RepositoryService repositoryService;
 
     @Resource
     private AdminUserApi adminUserApi;
@@ -154,10 +159,10 @@ public class BpmProcessDefinitionServiceImpl implements BpmProcessDefinitionServ
         // 注意 1，ProcessDefinition 的 key 和 name 是通过 BPMN 中的 <bpmn2:process /> 的 id 和 name 决定
         // 注意 2，目前该项目的设计上，需要保证 Model、Deployment、ProcessDefinition 使用相同的 key，保证关联性。
         //          否则，会导致 ProcessDefinition 的分页无法查询到。
-        if (!Objects.equals(definition.getKey(), model.getKey())) {
+        if (ObjUtil.notEqual(definition.getKey(), model.getKey())) {
             throw exception(PROCESS_DEFINITION_KEY_NOT_MATCH, model.getKey(), definition.getKey());
         }
-        if (!Objects.equals(definition.getName(), model.getName())) {
+        if (ObjUtil.notEqual(definition.getName(), model.getName())) {
             throw exception(PROCESS_DEFINITION_NAME_NOT_MATCH, model.getName(), definition.getName());
         }
 
@@ -199,8 +204,8 @@ public class BpmProcessDefinitionServiceImpl implements BpmProcessDefinitionServ
     }
 
     @Override
-    public void updateProcessDefinitionSortByModelId(String modelId, Long sort) {
-        processDefinitionMapper.updateByModelId(modelId, new BpmProcessDefinitionInfoDO().setSort(sort));
+    public void updateProcessDefinitionListSortByModelId(String modelId, Long sort) {
+        processDefinitionMapper.updateListByModelId(modelId, new BpmProcessDefinitionInfoDO().setSort(sort));
     }
 
     @Override
@@ -219,11 +224,11 @@ public class BpmProcessDefinitionServiceImpl implements BpmProcessDefinitionServ
     }
 
     @Override
-    public PageResult<ProcessDefinition> getProcessDefinitionPage(BpmProcessDefinitionPageReqVO pageVO) {
+    public PageResult<ProcessDefinition> getProcessDefinitionPage(BpmProcessDefinitionPageReqVO pageReqVO) {
         ProcessDefinitionQuery query = repositoryService.createProcessDefinitionQuery();
         query.processDefinitionTenantId(FlowableUtils.getTenantId());
-        if (StrUtil.isNotBlank(pageVO.getKey())) {
-            query.processDefinitionKey(pageVO.getKey());
+        if (StrUtil.isNotBlank(pageReqVO.getKey())) {
+            query.processDefinitionKey(pageReqVO.getKey());
         }
         // 执行查询
         long count = query.count();
@@ -231,7 +236,7 @@ public class BpmProcessDefinitionServiceImpl implements BpmProcessDefinitionServ
             return PageResult.empty(count);
         }
         List<ProcessDefinition> list = query.orderByProcessDefinitionVersion().desc()
-                .listPage(PageUtils.getStart(pageVO), pageVO.getPageSize());
+                .listPage(PageUtils.getStart(pageReqVO), pageReqVO.getPageSize());
         return new PageResult<>(list, count);
     }
 

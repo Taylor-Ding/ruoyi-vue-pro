@@ -20,11 +20,15 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
-
 import javax.annotation.Resource;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -38,7 +42,6 @@ import static cn.iocoder.yudao.module.pay.enums.ErrorCodeConstants.PAY_ORDER_NOT
 @RestController
 @RequestMapping("/pay/order")
 @Validated
-@Slf4j
 public class AppPayOrderController {
 
     @Resource
@@ -47,7 +50,7 @@ public class AppPayOrderController {
     private PayWalletService payWalletService;
 
     @GetMapping("/get")
-    @Operation(summary = "获得支付订单")
+    @Operation(summary = "查询支付订单")
     @Parameters({
             @Parameter(name = "id", description = "编号", example = "1024"),
             @Parameter(name = "no", description = "支付订单号", example = "Pxxx"),
@@ -58,7 +61,7 @@ public class AppPayOrderController {
                                                  @RequestParam(value = "sync", required = false) Boolean sync) {
         PayOrderDO order = null;
         if (CharSequenceUtil.isNotEmpty(no)) {
-            order = payOrderService.getOrder(no);
+            order = payOrderService.getOrderByNo(no);
         }
         if (ObjUtil.isNull(order) && ObjUtil.isNotNull(id)) {
             order = payOrderService.getOrder(id);
@@ -89,7 +92,7 @@ public class AppPayOrderController {
             throw exception(PAY_ORDER_NOT_FOUND);
         }
 
-        // 2. 钱包支付事，需要额外传 user_id 和 user_type
+        // 2. 钱包支付时，需要额外传 user_id 和 user_type
         if (Objects.equals(reqVO.getChannelCode(), PayChannelEnum.WALLET.getCode())) {
             if (reqVO.getChannelExtras() == null) {
                 reqVO.setChannelExtras(Maps.newHashMapWithExpectedSize(1));

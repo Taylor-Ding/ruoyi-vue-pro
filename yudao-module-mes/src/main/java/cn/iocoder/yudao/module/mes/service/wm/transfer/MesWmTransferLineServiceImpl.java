@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.transfer.MesWmTransferLineMapper
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockService;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaService;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,10 +33,10 @@ public class MesWmTransferLineServiceImpl implements MesWmTransferLineService {
     private MesWmTransferLineMapper transferLineMapper;
 
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesWmTransferService transferService;
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesWmTransferDetailService transferDetailService;
     @Resource
     private MesMdItemService itemService;
@@ -105,7 +106,11 @@ public class MesWmTransferLineServiceImpl implements MesWmTransferLineService {
         return line;
     }
 
-    private void validateLineSaveData(MesWmTransferLineSaveReqVO reqVO) {
+    /**
+     * 校验转移单行的保存数据：转移单可编辑，物料存在且启用，来源仓库、库区、库位关系正确，库存记录存在且转移数量不超过库存数量
+     */
+    @VisibleForTesting
+    void validateLineSaveData(MesWmTransferLineSaveReqVO reqVO) {
         // 校验父数据可编辑
         transferService.validateTransferEditable(reqVO.getTransferId());
         // 校验产品存在

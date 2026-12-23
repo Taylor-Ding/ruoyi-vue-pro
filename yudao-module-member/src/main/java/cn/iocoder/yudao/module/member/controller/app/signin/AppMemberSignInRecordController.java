@@ -31,7 +31,7 @@ public class AppMemberSignInRecordController {
     private MemberSignInRecordService signInRecordService;
 
     @GetMapping("/get-summary")
-    @Operation(summary = "获得个人签到统计")
+    @Operation(summary = "查询个人签到统计")
     public CommonResult<AppMemberSignInRecordSummaryRespVO> getSignInRecordSummary() {
         return success(signInRecordService.getSignInRecordSummary(getLoginUserId()));
     }
@@ -39,14 +39,14 @@ public class AppMemberSignInRecordController {
     @PostMapping("/create")
     @Operation(summary = "签到")
     public CommonResult<AppMemberSignInRecordRespVO> createSignInRecord() {
-        MemberSignInRecordDO recordDO = signInRecordService.createSignRecord(getLoginUserId());
-        return success(MemberSignInRecordConvert.INSTANCE.coverRecordToAppRecordVo(recordDO));
+        MemberSignInRecordDO recordDO = signInRecordService.createSignInRecord(getLoginUserId());
+        return success(MemberSignInRecordConvert.INSTANCE.convert02(recordDO));
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得签到记录分页")
+    @Operation(summary = "查询签到记录分页")
     public CommonResult<PageResult<AppMemberSignInRecordRespVO>> getSignRecordPage(PageParam pageParam) {
-        PageResult<MemberSignInRecordDO> pageResult = signInRecordService.getSignRecordPage(getLoginUserId(), pageParam);
+        PageResult<MemberSignInRecordDO> pageResult = signInRecordService.getSignInRecordPage(getLoginUserId(), pageParam);
         return success(MemberSignInRecordConvert.INSTANCE.convertPage02(pageResult));
     }
 

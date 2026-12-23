@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.mes.enums.tm.MesTmMaintenTypeEnum;
 import cn.iocoder.yudao.module.mes.enums.wm.BarcodeBizTypeEnum;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import cn.iocoder.yudao.module.mes.service.wm.batch.MesWmBatchService;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -42,7 +43,7 @@ public class MesTmToolServiceImpl implements MesTmToolService {
     @Resource
     private MesWmBarcodeService barcodeService;
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesWmBatchService batchService;
 
     @Override
@@ -78,7 +79,11 @@ public class MesTmToolServiceImpl implements MesTmToolService {
         toolMapper.updateById(updateObj);
     }
 
-    private void validateToolSaveData(Long id, MesTmToolSaveReqVO reqVO) {
+    /**
+     * 校验工具的保存数据：工具类型存在，编码唯一
+     */
+    @VisibleForTesting
+    void validateToolSaveData(Long id, MesTmToolSaveReqVO reqVO) {
         // 校验工具类型存在
         toolTypeService.validateToolTypeExists(reqVO.getToolTypeId());
         // 校验编码唯一
@@ -98,13 +103,21 @@ public class MesTmToolServiceImpl implements MesTmToolService {
         toolMapper.deleteById(id);
     }
 
-    private void validateToolExists(Long id) {
+    /**
+     * 校验工具台账存在
+     */
+    @VisibleForTesting
+    void validateToolExists(Long id) {
         if (toolMapper.selectById(id) == null) {
             throw exception(TM_TOOL_NOT_EXISTS);
         }
     }
 
-    private void validateToolCodeUnique(Long id, String code) {
+    /**
+     * 校验工具台账编码唯一；编码为空时不校验
+     */
+    @VisibleForTesting
+    void validateToolCodeUnique(Long id, String code) {
         if (code == null) {
             return;
         }

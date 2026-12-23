@@ -1,7 +1,9 @@
 package cn.iocoder.yudao.module.pms.service.pm.workitem;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.pms.controller.admin.pm.workitem.vo.status.PmsWorkItemStatusUpdateReqVO;
 import cn.iocoder.yudao.module.pms.controller.admin.pm.workitem.vo.workitem.PmsWorkItemBoardReqVO;
@@ -67,15 +69,20 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
+import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_STATUS_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_DEFECT_TYPE_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_DELETE_STATUS_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_ITERATION_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_LIFECYCLE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_PARENT_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_RELATED_REQUIREMENT_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_SORT_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_TYPE_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.MessageTemplateConstants.WORK_ITEM_ASSIGNED;
 import static cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemActivityContentEnum.WORK_ITEM_CREATED;
 import static cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemActivityContentEnum.WORK_ITEM_NAME_UPDATED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -150,15 +157,17 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         Long userId = randomLongId();
         Long projectId = randomLongId();
         PmsProjectDO project = randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType());
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId)).thenReturn(project);
+        // mock 数据
         workItemStatusService.initProjectWorkItemStatuses(projectId, project.getType());
+        // 准备参数
         PmsWorkItemSaveReqVO reqVO = randomSaveReqVO(projectId, PmsWorkItemTypeEnum.TASK.getType());
         reqVO.setAssigneeUserId(randomLongId()).setMemberUserIds(Arrays.asList(randomLongId(), randomLongId()))
                 .setFileUrls(Arrays.asList("https://example.com/a.png", "https://example.com/b.pdf"));
 
         // 调用
         Long workItemId = workItemService.createWorkItem(reqVO, userId);
-
         // 断言
         PmsWorkItemDO workItem = workItemMapper.selectById(workItemId);
         assertNotNull(workItem);
@@ -185,8 +194,10 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         Long userId = randomLongId();
         Long projectId = randomLongId();
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
+        // mock 数据
         workItemStatusService.initProjectWorkItemStatuses(projectId, PmsProjectTypeEnum.AGILE.getType());
         // 准备参数
         PmsWorkItemSaveReqVO reqVO = randomSaveReqVO(projectId, PmsWorkItemTypeEnum.TASK.getType())
@@ -195,7 +206,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long workItemId = workItemService.createWorkItem(reqVO, userId);
-
         // 断言
         PmsWorkItemDO parent = workItemMapper.selectById(workItemId);
         List<PmsWorkItemDO> children = workItemMapper.selectList(new PmsWorkItemPageReqVO()
@@ -213,6 +223,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         Long userId = randomLongId();
         Long projectId = randomLongId();
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.GENERAL.getType()));
         // 准备参数
@@ -227,6 +238,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         Long userId = randomLongId();
         Long projectId = randomLongId();
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -249,6 +261,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         PmsWorkItemDO child = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 2)
                 .setParentId(parent.getId());
         workItemMapper.insert(child);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -274,6 +287,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
                 .setStartTime(LocalDateTime.now()).setEndTime(LocalDateTime.now().plusDays(1))
                 .setEstimatedHours(8).setFileUrls(Collections.singletonList("https://example.com/a.png"));
         workItemMapper.insert(workItem);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -283,7 +297,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         workItemService.updateWorkItem(reqVO, userId);
-
         // 断言
         PmsWorkItemDO updatedWorkItem = workItemMapper.selectById(workItem.getId());
         assertNull(updatedWorkItem.getDescription());
@@ -309,13 +322,13 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         PmsWorkItemDO workItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 1)
                 .setAssigneeUserId(oldAssigneeUserId);
         workItemMapper.insert(workItem);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId)).thenReturn(project);
         // 准备参数
         PmsWorkItemSaveReqVO reqVO = randomSaveReqVO(workItem).setAssigneeUserId(newAssigneeUserId);
 
         // 调用
         workItemService.updateWorkItem(reqVO, userId);
-
         // 断言
         ArgumentCaptor<NotifySendSingleToUserReqDTO> captor = ArgumentCaptor
                 .forClass(NotifySendSingleToUserReqDTO.class);
@@ -334,14 +347,15 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemStatusMapper.insert(status);
         PmsWorkItemDO workItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 1);
         workItemMapper.insert(workItem);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
+        // 准备参数
         PmsWorkItemNameUpdateReqVO reqVO = new PmsWorkItemNameUpdateReqVO().setId(workItem.getId())
                 .setName("  子任务新名称  ");
 
         // 调用
         workItemService.updateWorkItemName(reqVO, userId);
-
         // 断言
         assertEquals("子任务新名称", workItemMapper.selectById(workItem.getId()).getName());
         verify(workItemActivityService).createWorkItemActivity(
@@ -370,6 +384,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemMapper.insert(workItem);
         workItemMemberMapper.insert(new PmsWorkItemMemberDO().setProjectId(projectId)
                 .setWorkItemId(workItem.getId()).setUserId(oldMemberUserId));
+        // mock 方法（项目、用户和标签）
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         Map<Long, AdminUserRespDTO> userMap = new HashMap<>();
@@ -391,9 +406,8 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         workItemService.updateWorkItem(reqVO, userId);
-
         // 断言
-        verify(workItemActivityService).createWorkItemUpdateActivities(eq(workItem), any(PmsWorkItemDO.class),
+        verify(workItemActivityService).createWorkItemUpdateActivityList(eq(workItem), any(PmsWorkItemDO.class),
                 anyCollection(), anyCollection(), eq(userId));
     }
 
@@ -410,6 +424,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemStatusMapper.insert(completedStatus);
         PmsWorkItemDO workItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), pendingStatus, 1);
         workItemMapper.insert(workItem);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -418,7 +433,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         workItemService.updateWorkItemStatus(reqVO, userId);
-
         // 断言
         PmsWorkItemDO updatedWorkItem = workItemMapper.selectById(workItem.getId());
         assertEquals(completedStatus.getId(), updatedWorkItem.getStatusId());
@@ -437,6 +451,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemStatusMapper.insert(status);
         PmsWorkItemDO workItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 1);
         workItemMapper.insert(workItem);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         when(iterationService.getIteration(iterationId, userId))
@@ -445,7 +460,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // 调用：规划到迭代
         workItemService.updateWorkItemIteration(new PmsWorkItemIterationUpdateReqVO()
                 .setId(workItem.getId()).setIterationId(iterationId), userId);
-
         // 断言
         assertEquals(iterationId, workItemMapper.selectById(workItem.getId()).getIterationId());
 
@@ -460,15 +474,16 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         Long userId = randomLongId();
         Long projectId = randomLongId();
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
+        // mock 数据
         workItemStatusService.initProjectWorkItemStatuses(projectId, PmsProjectTypeEnum.AGILE.getType());
         // 准备参数
         PmsWorkItemSaveReqVO reqVO = randomSaveReqVO(projectId, PmsWorkItemTypeEnum.TASK.getType());
 
         // 调用
         Long workItemId = workItemService.createWorkItem(reqVO, userId);
-
         // 断言
         List<PmsWorkItemMemberDO> members = workItemMemberMapper
                 .selectListByWorkItemIds(Collections.singleton(workItemId));
@@ -477,7 +492,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testUpdateWorkItemSort_success() {
+    public void testUpdateWorkItemListSort_success() {
         // mock 数据
         Long userId = randomLongId();
         Long projectId = randomLongId();
@@ -488,6 +503,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemMapper.insert(first);
         PmsWorkItemDO second = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 2);
         workItemMapper.insert(second);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -495,15 +511,14 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
                 .setWorkItemIds(Arrays.asList(second.getId(), first.getId()));
 
         // 调用
-        workItemService.updateWorkItemSort(reqVO, userId);
-
+        workItemService.updateWorkItemListSort(reqVO, userId);
         // 断言
         assertEquals(1, workItemMapper.selectById(second.getId()).getSort());
         assertEquals(2, workItemMapper.selectById(first.getId()).getSort());
     }
 
     @Test
-    public void testUpdateWorkItemSort_duplicateId() {
+    public void testUpdateWorkItemListSort_duplicateId() {
         // mock 数据
         Long userId = randomLongId();
         Long projectId = randomLongId();
@@ -512,6 +527,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemStatusMapper.insert(status);
         PmsWorkItemDO workItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 1);
         workItemMapper.insert(workItem);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -519,11 +535,11 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
                 .setWorkItemIds(Arrays.asList(workItem.getId(), workItem.getId()));
 
         // 调用，并断言异常
-        assertServiceException(() -> workItemService.updateWorkItemSort(reqVO, userId), WORK_ITEM_SORT_INVALID);
+        assertServiceException(() -> workItemService.updateWorkItemListSort(reqVO, userId), WORK_ITEM_SORT_INVALID);
     }
 
     @Test
-    public void testUpdateWorkItemPlanningSort_success() {
+    public void testUpdateWorkItemListPlanningSort_success() {
         // mock 数据
         Long userId = randomLongId();
         Long projectId = randomLongId();
@@ -539,6 +555,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemMapper.insert(first);
         PmsWorkItemDO second = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.DEFECT.getType(), defectStatus, 2);
         workItemMapper.insert(second);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(project);
         // 准备参数
@@ -546,9 +563,8 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
                 .setWorkItemIds(Arrays.asList(second.getId(), first.getId()));
 
         // 调用
-        workItemService.updateWorkItemPlanningSort(reqVO, userId);
-        workItemService.updateWorkItemPlanningSort(reqVO, userId);
-
+        workItemService.updateWorkItemListPlanningSort(reqVO, userId);
+        workItemService.updateWorkItemListPlanningSort(reqVO, userId);
         // 断言：公共顺序不变，个人顺序按当前用户单独保存
         assertEquals(1, workItemMapper.selectById(first.getId()).getSort());
         assertEquals(2, workItemMapper.selectById(second.getId()).getSort());
@@ -556,7 +572,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
                 .selectListByProjectIdAndUserId(projectId, userId);
         assertEquals(Arrays.asList(second.getId(), first.getId()),
                 convertList(userSorts, PmsWorkItemUserSortDO::getWorkItemId));
-
         // 断言：当前用户和其他用户读取到的 Backlog 顺序互不影响
         Long otherUserId = randomLongId();
         when(projectMemberService.validateProjectReadable(projectId, userId))
@@ -593,12 +608,12 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         PmsWorkItemWorkLogDO workLog = new PmsWorkItemWorkLogDO().setProjectId(projectId)
                 .setWorkItemId(requirement.getId()).setActualHours(2);
         workItemWorkLogMapper.insert(workLog);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
 
         // 调用
         workItemService.deleteWorkItem(requirement.getId(), userId);
-
         // 断言
         assertNull(workItemMapper.selectById(requirement.getId()));
         assertNull(workItemMapper.selectById(defect.getId()).getRelatedRequirementId());
@@ -617,12 +632,12 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemStatusMapper.insert(status);
         PmsWorkItemDO workItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 1);
         workItemMapper.insert(workItem);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
 
         // 调用：归档
         workItemService.archiveWorkItem(workItem.getId(), userId);
-
         // 断言
         PmsWorkItemDO archivedWorkItem = workItemMapper.selectById(workItem.getId());
         assertEquals(PmsWorkItemLifecycleStatusEnum.ARCHIVED.getStatus(), archivedWorkItem.getLifecycleStatus());
@@ -646,12 +661,12 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemStatusMapper.insert(status);
         PmsWorkItemDO workItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 1);
         workItemMapper.insert(workItem);
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
 
         // 调用：移入回收站
         workItemService.recycleWorkItem(workItem.getId(), userId);
-
         // 断言
         PmsWorkItemDO recycledWorkItem = workItemMapper.selectById(workItem.getId());
         assertEquals(PmsWorkItemLifecycleStatusEnum.RECYCLED.getStatus(), recycledWorkItem.getLifecycleStatus());
@@ -693,7 +708,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         workItemService.deleteWorkItemListByProjectId(projectId);
-
         // 断言
         assertNull(workItemMapper.selectById(workItem.getId()));
         assertNull(workItemCommentMapper.selectById(comment.getId()));
@@ -718,6 +732,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         PmsWorkItemDO child = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), pendingStatus, 2)
                 .setParentId(parent.getId());
         workItemMapper.insert(child);
+        // mock 方法
         when(projectMemberService.validateProjectReadable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -727,7 +742,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<PmsWorkItemBoardRespVO> board = workItemService.getWorkItemBoard(reqVO, userId);
-
         // 断言
         assertEquals(2, board.size());
         assertEquals(1, CollUtil.getFirst(board).getItems().size());
@@ -750,8 +764,10 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemStatusMapper.insert(testingStatus);
         workItemMapper.insert(randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), developingStatus, 1));
         workItemMapper.insert(randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), testingStatus, 2));
+        // mock 方法
         when(projectMemberService.validateProjectReadable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
+        // mock 数据
         workItemBoardMapper.insert(new PmsWorkItemBoardDO().setProjectId(projectId)
                 .setWorkItemType(PmsWorkItemTypeEnum.TASK.getType()).setName("处理中").setSort(1));
 
@@ -760,7 +776,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         reqVO.setProjectId(projectId);
         reqVO.setType(PmsWorkItemTypeEnum.TASK.getType());
         List<PmsWorkItemBoardRespVO> board = workItemService.getWorkItemBoard(reqVO, userId);
-
         // 断言
         assertEquals(1, board.size());
         PmsWorkItemBoardRespVO processingBoard = CollUtil.findOne(board,
@@ -783,6 +798,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         workItemMapper.insert(matched);
         workItemMapper.insert(randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 2)
                 .setName("其他任务"));
+        // mock 方法
         when(projectMemberService.validateProjectReadable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -791,7 +807,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<PmsWorkItemDO> pageResult = workItemService.getWorkItemPage(reqVO, userId);
-
         // 断言
         assertEquals(1, pageResult.getTotal());
         assertEquals(matched.getId(), CollUtil.getFirst(pageResult.getList()).getId());
@@ -814,13 +829,13 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         PmsWorkItemDO highFirstWorkItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 2)
                 .setPriority(PmsWorkItemPriorityEnum.HIGH.getPriority());
         workItemMapper.insert(highFirstWorkItem);
+        // mock 方法
         when(projectMemberService.validateProjectReadable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
 
         // 调用
         PageResult<PmsWorkItemDO> pageResult = workItemService.getWorkItemPage(
                 new PmsWorkItemPageReqVO().setProjectId(projectId).setRootOnly(true), userId);
-
         // 断言
         assertEquals(Arrays.asList(highFirstWorkItem.getId(), highSecondWorkItem.getId(), mediumWorkItem.getId()),
                 convertList(pageResult.getList(), PmsWorkItemDO::getId));
@@ -838,6 +853,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
                 .setName("其他事项"));
         PmsWorkItemDO matched = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 2);
         workItemMapper.insert(matched);
+        // mock 方法
         when(projectMemberService.validateProjectReadable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -845,7 +861,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<PmsWorkItemDO> pageResult = workItemService.getWorkItemPage(reqVO, userId);
-
         // 断言
         assertEquals(1, pageResult.getTotal());
         assertEquals(matched.getId(), CollUtil.getFirst(pageResult.getList()).getId());
@@ -864,6 +879,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         PmsWorkItemDO child = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 2)
                 .setParentId(parent.getId());
         workItemMapper.insert(child);
+        // mock 方法
         when(projectMemberService.validateProjectReadable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -871,7 +887,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<PmsWorkItemDO> pageResult = workItemService.getWorkItemPage(reqVO, userId);
-
         // 断言
         assertEquals(1, pageResult.getTotal());
         assertEquals(parent.getId(), CollUtil.getFirst(pageResult.getList()).getId());
@@ -903,7 +918,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // 调用
         Map<Long, Map<Integer, Long>> countMap = workItemService.getProjectWorkItemStatusCountMap(
                 Arrays.asList(firstProjectId, secondProjectId));
-
         // 断言
         assertEquals(2L, countMap.get(firstProjectId).get(PmsWorkItemStatusTypeEnum.PENDING.getType()));
         assertEquals(1L, countMap.get(firstProjectId).get(PmsWorkItemStatusTypeEnum.COMPLETED.getType()));
@@ -926,6 +940,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         PmsWorkItemDO other = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 3)
                 .setPriority(PmsWorkItemPriorityEnum.HIGH.getPriority());
         workItemMapper.insert(other);
+        // mock 方法
         when(projectMemberService.validateProjectReadable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -934,7 +949,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<PmsWorkItemDO> pageResult = workItemService.getWorkItemPage(reqVO, userId);
-
         // 断言
         assertEquals(1, pageResult.getTotal());
         assertEquals(matched.getId(), CollUtil.getFirst(pageResult.getList()).getId());
@@ -943,15 +957,24 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testBuildQueryWrapper_filterAnyLabel() {
         // 准备参数
+        Long labelId01 = 1872345678901234567L;
+        Long labelId02 = 1872345678901234568L;
         PmsWorkItemPageReqVO reqVO = new PmsWorkItemPageReqVO().setProjectId(randomLongId())
-                .setLabelIds(Arrays.asList(randomLongId(), randomLongId()));
+                .setLabelIds(Arrays.asList(labelId01, labelId02));
 
         // 调用
-        String sqlSegment = PmsWorkItemMapper.buildQueryWrapper(reqVO).getSqlSegment();
-
-        // 断言
-        assertTrue(sqlSegment.contains("JSON_CONTAINS(label_ids, JSON_ARRAY("));
+        LambdaQueryWrapperX<PmsWorkItemDO> queryWrapper = PmsWorkItemMapper.buildQueryWrapper(reqVO);
+        String sqlSegment = queryWrapper.getSqlSegment();
+        // 断言：H2 走平面 Long 数组的 INSTR(列表, ,编号,) 片段，每个标签一个条件并按 OR 连接；标签编号仍以 Long 绑定，不拼接到 SQL 中
+        assertEquals(2, StrUtil.count(sqlSegment, " AND INSTR(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(label_ids,"));
+        assertEquals(2, StrUtil.count(sqlSegment, "']', ','), ',' || COALESCE(CAST(CAST("));
+        assertFalse(sqlSegment.contains("LOCATE("));
+        assertFalse(sqlSegment.contains("JSON_CONTAINS("));
         assertTrue(sqlSegment.contains(" OR "));
+        assertFalse(sqlSegment.contains(labelId01.toString()));
+        assertFalse(sqlSegment.contains(labelId02.toString()));
+        assertTrue(queryWrapper.getParamNameValuePairs().containsValue(labelId01));
+        assertTrue(queryWrapper.getParamNameValuePairs().containsValue(labelId02));
     }
 
     @Test
@@ -970,7 +993,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         String sqlSegment = PmsWorkItemMapper.buildQueryWrapper(reqVO).getSqlSegment();
-
         // 断言
         assertTrue(sqlSegment.contains("type IN"));
         assertTrue(sqlSegment.contains("status IN"));
@@ -993,6 +1015,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         PmsWorkItemDO archived = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 2)
                 .setLifecycleStatus(PmsWorkItemLifecycleStatusEnum.ARCHIVED.getStatus());
         workItemMapper.insert(archived);
+        // mock 方法
         when(projectMemberService.validateProjectReadable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -1001,7 +1024,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<PmsWorkItemDO> pageResult = workItemService.getWorkItemPage(reqVO, userId);
-
         // 断言
         assertEquals(1, pageResult.getTotal());
         assertEquals(archived.getId(), CollUtil.getFirst(pageResult.getList()).getId());
@@ -1020,6 +1042,7 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         PmsWorkItemDO planned = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 2)
                 .setIterationId(randomLongId());
         workItemMapper.insert(planned);
+        // mock 方法
         when(projectMemberService.validateProjectReadable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
         // 准备参数
@@ -1028,7 +1051,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<PmsWorkItemDO> pageResult = workItemService.getWorkItemPage(reqVO, userId);
-
         // 断言
         assertEquals(1, pageResult.getTotal());
         assertEquals(unplanned.getId(), CollUtil.getFirst(pageResult.getList()).getId());
@@ -1039,8 +1061,10 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         Long userId = randomLongId();
         Long projectId = randomLongId();
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
+        // mock 数据
         workItemStatusService.initProjectWorkItemStatuses(projectId, PmsProjectTypeEnum.AGILE.getType());
         // 准备参数
         PmsWorkItemImportExcelVO valid = PmsWorkItemImportExcelVO.builder().name("导入任务")
@@ -1051,7 +1075,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // 调用
         PmsWorkItemImportRespVO importResult = workItemService.importWorkItemList(projectId,
                 PmsWorkItemTypeEnum.TASK.getType(), Arrays.asList(valid, invalid), userId);
-
         // 断言
         assertEquals(1, importResult.getSuccessCount());
         assertEquals(1, importResult.getFailureReasons().size());
@@ -1064,9 +1087,12 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         Long userId = randomLongId();
         Long projectId = randomLongId();
+        // mock 方法
         when(projectMemberService.validateProjectWritable(projectId, userId))
                 .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
+        // mock 数据
         workItemStatusService.initProjectWorkItemStatuses(projectId, PmsProjectTypeEnum.AGILE.getType());
+        // mock 方法
         doThrow(new IllegalStateException("动态记录失败")).when(workItemActivityService)
                 .createWorkItemActivity(anyLong(), anyLong(), anyLong(),
                         eq(WORK_ITEM_CREATED));
@@ -1077,7 +1103,6 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
         // 调用
         PmsWorkItemImportRespVO importResult = workItemService.importWorkItemList(projectId,
                 PmsWorkItemTypeEnum.TASK.getType(), Collections.singletonList(importItem), userId);
-
         // 断言
         assertEquals(0, importResult.getSuccessCount());
         assertEquals("动态记录失败", importResult.getFailureReasons().get(2));
@@ -1086,7 +1111,124 @@ public class PmsWorkItemServiceImplTest extends BaseDbUnitTest {
                 PmsWorkItemTypeEnum.TASK.getType()).size());
     }
 
-    // ========== 随机对象 ==========
+    @Test
+    public void testCreateWorkItem_projectArchived() {
+        // 准备参数
+        Long userId = randomLongId();
+        Long projectId = randomLongId();
+        // mock 方法（项目已归档）
+        when(projectMemberService.validateProjectWritable(projectId, userId))
+                .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType())
+                        .setStatus(PmsProjectStatusEnum.ARCHIVED.getStatus()));
+        // 准备参数
+        PmsWorkItemSaveReqVO reqVO = randomSaveReqVO(projectId, PmsWorkItemTypeEnum.TASK.getType());
+
+        // 调用，并断言异常
+        assertServiceException(() -> workItemService.createWorkItem(reqVO, userId), PROJECT_STATUS_INVALID);
+        // 断言：没有创建工作项
+        assertEquals(0, workItemMapper.selectCount());
+    }
+
+    @Test
+    public void testCreateWorkItem_parentOfOtherProject() {
+        // 准备参数
+        Long userId = randomLongId();
+        Long projectId = randomLongId();
+        Long otherProjectId = randomLongId();
+        // mock 数据（父工作项属于别的项目）
+        PmsWorkItemStatusDO otherStatus = randomStatusDO(otherProjectId, PmsWorkItemTypeEnum.TASK.getType(),
+                PmsWorkItemStatusTypeEnum.PENDING.getType(), true, 1);
+        workItemStatusMapper.insert(otherStatus);
+        PmsWorkItemDO otherParent = randomWorkItemDO(otherProjectId, PmsWorkItemTypeEnum.TASK.getType(), otherStatus, 1);
+        workItemMapper.insert(otherParent);
+        // mock 方法
+        when(projectMemberService.validateProjectWritable(projectId, userId))
+                .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
+        // 准备参数
+        PmsWorkItemSaveReqVO reqVO = randomSaveReqVO(projectId, PmsWorkItemTypeEnum.TASK.getType());
+        reqVO.setParentId(otherParent.getId());
+
+        // 调用，并断言异常
+        assertServiceException(() -> workItemService.createWorkItem(reqVO, userId), WORK_ITEM_PARENT_INVALID);
+        // 断言：没有创建新的工作项
+        assertEquals(1, workItemMapper.selectCount());
+    }
+
+    @Test
+    public void testCreateWorkItem_relatedRequirementNotRequirement() {
+        // 准备参数
+        Long userId = randomLongId();
+        Long projectId = randomLongId();
+        // mock 数据（关联需求指向了一个任务）
+        PmsWorkItemStatusDO status = randomStatusDO(projectId, PmsWorkItemTypeEnum.TASK.getType(),
+                PmsWorkItemStatusTypeEnum.PENDING.getType(), true, 1);
+        workItemStatusMapper.insert(status);
+        PmsWorkItemDO task = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 1);
+        workItemMapper.insert(task);
+        // mock 方法
+        when(projectMemberService.validateProjectWritable(projectId, userId))
+                .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
+        // 准备参数
+        PmsWorkItemSaveReqVO reqVO = randomSaveReqVO(projectId, PmsWorkItemTypeEnum.TASK.getType());
+        reqVO.setRelatedRequirementId(task.getId());
+
+        // 调用，并断言异常
+        assertServiceException(() -> workItemService.createWorkItem(reqVO, userId),
+                WORK_ITEM_RELATED_REQUIREMENT_INVALID);
+        // 断言：没有创建新的工作项
+        assertEquals(1, workItemMapper.selectCount());
+    }
+
+    @Test
+    public void testUpdateWorkItem_archivedLifecycleInvalid() {
+        // 准备参数
+        Long userId = randomLongId();
+        Long projectId = randomLongId();
+        // mock 数据（已归档的工作项不能修改）
+        PmsWorkItemStatusDO status = randomStatusDO(projectId, PmsWorkItemTypeEnum.TASK.getType(),
+                PmsWorkItemStatusTypeEnum.PENDING.getType(), true, 1);
+        workItemStatusMapper.insert(status);
+        PmsWorkItemDO workItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 1)
+                .setLifecycleStatus(PmsWorkItemLifecycleStatusEnum.ARCHIVED.getStatus());
+        workItemMapper.insert(workItem);
+        // 准备参数
+        PmsWorkItemSaveReqVO reqVO = randomSaveReqVO(workItem);
+        reqVO.setName("新的名称");
+
+        // 调用，并断言异常
+        assertServiceException(() -> workItemService.updateWorkItem(reqVO, userId),
+                WORK_ITEM_LIFECYCLE_STATUS_INVALID);
+        // 断言：名称没有被修改
+        assertEquals("工作项1", workItemMapper.selectById(workItem.getId()).getName());
+    }
+
+    @Test
+    public void testUpdateWorkItemIteration_iterationOfOtherProject() {
+        // 准备参数
+        Long userId = randomLongId();
+        Long projectId = randomLongId();
+        Long iterationId = randomLongId();
+        // mock 数据
+        PmsWorkItemStatusDO status = randomStatusDO(projectId, PmsWorkItemTypeEnum.TASK.getType(),
+                PmsWorkItemStatusTypeEnum.PENDING.getType(), true, 1);
+        workItemStatusMapper.insert(status);
+        PmsWorkItemDO workItem = randomWorkItemDO(projectId, PmsWorkItemTypeEnum.TASK.getType(), status, 1);
+        workItemMapper.insert(workItem);
+        // mock 方法（目标迭代属于别的项目）
+        when(projectMemberService.validateProjectWritable(projectId, userId))
+                .thenReturn(randomProjectDO(projectId, PmsProjectTypeEnum.AGILE.getType()));
+        when(iterationService.getIteration(iterationId, userId))
+                .thenReturn(new PmsIterationDO().setId(iterationId).setProjectId(randomLongId()));
+        // 准备参数
+        PmsWorkItemIterationUpdateReqVO reqVO = new PmsWorkItemIterationUpdateReqVO()
+                .setId(workItem.getId()).setIterationId(iterationId);
+
+        // 调用，并断言异常
+        assertServiceException(() -> workItemService.updateWorkItemIteration(reqVO, userId),
+                WORK_ITEM_ITERATION_INVALID);
+        // 断言：工作项没有被规划进迭代
+        assertNull(workItemMapper.selectById(workItem.getId()).getIterationId());
+    }
 
     private static PmsWorkItemSaveReqVO randomSaveReqVO(Long projectId, Integer type) {
         LocalDateTime startTime = LocalDateTime.now().plusDays(1);

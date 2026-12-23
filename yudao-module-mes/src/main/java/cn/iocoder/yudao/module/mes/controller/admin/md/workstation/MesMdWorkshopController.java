@@ -21,7 +21,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -48,7 +55,7 @@ public class MesMdWorkshopController {
     private AdminUserApi adminUserApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建车间")
+    @Operation(summary = "新增车间")
     @PreAuthorize("@ss.hasPermission('mes:md-workshop:create')")
     public CommonResult<Long> createWorkshop(@Valid @RequestBody MesMdWorkshopSaveReqVO createReqVO) {
         return success(workshopService.createWorkshop(createReqVO));
@@ -72,7 +79,7 @@ public class MesMdWorkshopController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得车间")
+    @Operation(summary = "查询车间")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:md-workshop:query')")
     public CommonResult<MesMdWorkshopRespVO> getWorkshop(@RequestParam("id") Long id) {
@@ -85,7 +92,7 @@ public class MesMdWorkshopController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得车间分页")
+    @Operation(summary = "查询车间分页")
     @PreAuthorize("@ss.hasPermission('mes:md-workshop:query')")
     public CommonResult<PageResult<MesMdWorkshopRespVO>> getWorkshopPage(@Valid MesMdWorkshopPageReqVO pageReqVO) {
         PageResult<MesMdWorkshopDO> pageResult = workshopService.getWorkshopPage(pageReqVO);
@@ -93,8 +100,8 @@ public class MesMdWorkshopController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得车间精简列表", description = "只包含被开启的车间，主要用于前端的下拉选项")
-    public CommonResult<List<MesMdWorkshopRespVO>> getWorkshopSimpleList() {
+    @Operation(summary = "查询车间精简列表", description = "只包含被开启的车间，主要用于前端的下拉选项")
+    public CommonResult<List<MesMdWorkshopRespVO>> getSimpleWorkshopList() {
         List<MesMdWorkshopDO> list = workshopService.getWorkshopListByStatus(CommonStatusEnum.ENABLE.getStatus());
         if (CollUtil.isEmpty(list)) {
             return success(Collections.emptyList());
@@ -123,7 +130,7 @@ public class MesMdWorkshopController {
         ExcelUtils.write(response, "车间.xls", "数据", MesMdWorkshopRespVO.class, voList);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesMdWorkshopRespVO> buildWorkshopRespVOList(List<MesMdWorkshopDO> list) {
         if (CollUtil.isEmpty(list)) {

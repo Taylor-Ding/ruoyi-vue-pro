@@ -18,7 +18,14 @@ import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -40,7 +47,7 @@ public class ErpAccountController {
     private ErpAccountService accountService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建结算账户")
+    @Operation(summary = "新增结算账户")
     @PreAuthorize("@ss.hasPermission('erp:account:create')")
     public CommonResult<Long> createAccount(@Valid @RequestBody ErpAccountSaveReqVO createReqVO) {
         return success(accountService.createAccount(createReqVO));
@@ -76,7 +83,7 @@ public class ErpAccountController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得结算账户")
+    @Operation(summary = "查询结算账户")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('erp:account:query')")
     public CommonResult<ErpAccountRespVO> getAccount(@RequestParam("id") Long id) {
@@ -85,15 +92,15 @@ public class ErpAccountController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得结算账户精简列表", description = "只包含被开启的结算账户，主要用于前端的下拉选项")
-    public CommonResult<List<ErpAccountRespVO>> getWarehouseSimpleList() {
+    @Operation(summary = "查询结算账户精简列表", description = "只包含被开启的结算账户，主要用于前端的下拉选项")
+    public CommonResult<List<ErpAccountRespVO>> getSimpleAccountList() {
         List<ErpAccountDO> list = accountService.getAccountListByStatus(CommonStatusEnum.ENABLE.getStatus());
         return success(convertList(list, account -> new ErpAccountRespVO().setId(account.getId())
                 .setName(account.getName()).setDefaultStatus(account.getDefaultStatus())));
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得结算账户分页")
+    @Operation(summary = "查询结算账户分页")
     @PreAuthorize("@ss.hasPermission('erp:account:query')")
     public CommonResult<PageResult<ErpAccountRespVO>> getAccountPage(@Valid ErpAccountPageReqVO pageReqVO) {
         PageResult<ErpAccountDO> pageResult = accountService.getAccountPage(pageReqVO);

@@ -26,7 +26,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -57,7 +64,7 @@ public class MesWmStockTakingTaskResultController {
     private MesWmWarehouseAreaService areaService;
 
     @GetMapping("/get")
-    @Operation(summary = "获得盘点结果")
+    @Operation(summary = "查询盘点结果")
     @Parameter(name = "id", description = "编号", required = true)
     @PreAuthorize("@ss.hasPermission('mes:wm-stock-taking-task:query')")
     public CommonResult<MesWmStockTakingTaskResultRespVO> getStockTakingTaskResult(@RequestParam("id") Long id) {
@@ -69,7 +76,7 @@ public class MesWmStockTakingTaskResultController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得盘点结果分页")
+    @Operation(summary = "查询盘点结果分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-stock-taking-task:query')")
     public CommonResult<PageResult<MesWmStockTakingTaskResultRespVO>> getStockTakingTaskResultPage(
             @Valid MesWmStockTakingTaskResultPageReqVO pageReqVO) {
@@ -78,7 +85,7 @@ public class MesWmStockTakingTaskResultController {
     }
 
     @PostMapping("/create")
-    @Operation(summary = "创建盘点结果")
+    @Operation(summary = "新增盘点结果")
     @PreAuthorize("@ss.hasPermission('mes:wm-stock-taking-task:update')")
     @Transactional(rollbackFor = Exception.class)
     public CommonResult<Long> createStockTakingTaskResult(@Valid @RequestBody MesWmStockTakingTaskResultSaveReqVO createReqVO) {
@@ -104,7 +111,7 @@ public class MesWmStockTakingTaskResultController {
         return success(true);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
 
     private List<MesWmStockTakingTaskResultRespVO> buildStockTakingTaskResultRespVOList(List<MesWmStockTakingTaskResultDO> list) {

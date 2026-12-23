@@ -13,7 +13,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -32,7 +39,7 @@ public class MesDvMachineryTypeController {
     private MesDvMachineryTypeService machineryTypeService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建设备类型")
+    @Operation(summary = "新增设备类型")
     @PreAuthorize("@ss.hasPermission('mes:dv-machinery-type:create')")
     public CommonResult<Long> createMachineryType(@Valid @RequestBody MesDvMachineryTypeSaveReqVO createReqVO) {
         return success(machineryTypeService.createMachineryType(createReqVO));
@@ -56,7 +63,7 @@ public class MesDvMachineryTypeController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得设备类型")
+    @Operation(summary = "查询设备类型")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:dv-machinery-type:query')")
     public CommonResult<MesDvMachineryTypeRespVO> getMachineryType(@RequestParam("id") Long id) {
@@ -65,7 +72,7 @@ public class MesDvMachineryTypeController {
     }
 
     @GetMapping("/list")
-    @Operation(summary = "获得设备类型列表")
+    @Operation(summary = "查询设备类型列表")
     @PreAuthorize("@ss.hasPermission('mes:dv-machinery-type:query')")
     public CommonResult<List<MesDvMachineryTypeRespVO>> getMachineryTypeList(@Valid MesDvMachineryTypeListReqVO listReqVO) {
         List<MesDvMachineryTypeDO> list = machineryTypeService.getMachineryTypeList(listReqVO);
@@ -73,8 +80,8 @@ public class MesDvMachineryTypeController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得设备类型精简列表", description = "只包含被开启的类型，主要用于前端的下拉选项")
-    public CommonResult<List<MesDvMachineryTypeRespVO>> getMachineryTypeSimpleList() {
+    @Operation(summary = "查询设备类型精简列表", description = "只包含被开启的类型，主要用于前端的下拉选项")
+    public CommonResult<List<MesDvMachineryTypeRespVO>> getSimpleMachineryTypeList() {
         List<MesDvMachineryTypeDO> list = machineryTypeService.getMachineryTypeList(
                 new MesDvMachineryTypeListReqVO().setStatus(CommonStatusEnum.ENABLE.getStatus()));
         return success(convertList(list, machineryType -> new MesDvMachineryTypeRespVO()

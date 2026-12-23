@@ -32,6 +32,7 @@ public class ApiAccessLogServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testGetApiAccessLogPage() {
+        // mock 数据
         ApiAccessLogDO apiAccessLogDO = randomPojo(ApiAccessLogDO.class, o -> {
             o.setUserId(2233L);
             o.setUserType(UserTypeEnum.ADMIN.getValue());
@@ -68,43 +69,42 @@ public class ApiAccessLogServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<ApiAccessLogDO> pageResult = apiAccessLogService.getApiAccessLogPage(reqVO);
-        // 断言，只查到了一条符合条件的
+        // 断言：只查到了一条符合条件的
         assertEquals(1, pageResult.getTotal());
         assertEquals(1, pageResult.getList().size());
         assertPojoEquals(apiAccessLogDO, pageResult.getList().get(0));
     }
 
     @Test
-    public void testCleanJobLog() {
+    public void testCleanApiAccessLog() {
         // mock 数据
         ApiAccessLogDO log01 = randomPojo(ApiAccessLogDO.class, o -> o.setCreateTime(addTime(Duration.ofDays(-3))));
         apiAccessLogMapper.insert(log01);
-        ApiAccessLogDO log02 = randomPojo(ApiAccessLogDO.class, o -> o.setCreateTime(addTime(Duration.ofDays(-1))));
+        ApiAccessLogDO log02 = randomPojo(ApiAccessLogDO.class, o -> o.setCreateTime(addTime(Duration.ofDays(-1)).withNano(0)));
         apiAccessLogMapper.insert(log02);
         // 准备参数
         Integer exceedDay = 2;
         Integer deleteLimit = 1;
 
         // 调用
-        Integer count = apiAccessLogService.cleanAccessLog(exceedDay, deleteLimit);
+        Integer count = apiAccessLogService.cleanApiAccessLog(exceedDay, deleteLimit);
         // 断言
         assertEquals(1, count);
         List<ApiAccessLogDO> logs = apiAccessLogMapper.selectList();
         assertEquals(1, logs.size());
-        // TODO @芋艿：createTime updateTime 被屏蔽，仅 win11 会复现，建议后续修复。
-        assertPojoEquals(log02, logs.get(0), "createTime", "updateTime");
+        assertPojoEquals(log02, logs.get(0));
     }
 
     @Test
     public void testCreateApiAccessLog() {
         // 准备参数
-        ApiAccessLogCreateReqDTO createDTO = randomPojo(ApiAccessLogCreateReqDTO.class);
+        ApiAccessLogCreateReqDTO createReqDTO = randomPojo(ApiAccessLogCreateReqDTO.class);
 
         // 调用
-        apiAccessLogService.createApiAccessLog(createDTO);
+        apiAccessLogService.createApiAccessLog(createReqDTO);
         // 断言
         ApiAccessLogDO apiAccessLogDO = apiAccessLogMapper.selectOne(null);
-        assertPojoEquals(createDTO, apiAccessLogDO);
+        assertPojoEquals(createReqDTO, apiAccessLogDO);
     }
 
 }

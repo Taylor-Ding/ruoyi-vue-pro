@@ -1,9 +1,10 @@
 package cn.iocoder.yudao.module.im.controller.admin.manager.channel.vo.material;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.im.enums.channel.ImChannelMaterialTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
@@ -12,14 +13,14 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Schema(description = "管理后台 - IM 频道素材分页 Request VO")
 @Data
-@EqualsAndHashCode(callSuper = true)
 public class ImChannelMaterialPageReqVO extends PageParam {
 
     @Schema(description = "频道编号", example = "1")
     private Long channelId;
 
-    @Schema(description = "内容类型", example = "1")
-    private Integer type; // 参见 ImChannelMaterialTypeEnum 枚举类
+    @Schema(description = "内容类型，参见 ImChannelMaterialTypeEnum 枚举", example = "1")
+    @InEnum(ImChannelMaterialTypeEnum.class)
+    private Integer type;
 
     @Schema(description = "标题", example = "活动")
     private String title;

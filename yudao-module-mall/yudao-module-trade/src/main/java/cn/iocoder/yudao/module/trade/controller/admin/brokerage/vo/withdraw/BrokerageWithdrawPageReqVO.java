@@ -6,8 +6,6 @@ import cn.iocoder.yudao.module.trade.enums.brokerage.BrokerageWithdrawStatusEnum
 import cn.iocoder.yudao.module.trade.enums.brokerage.BrokerageWithdrawTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
@@ -16,14 +14,12 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Schema(description = "管理后台 - 佣金提现分页 Request VO")
 @Data
-@EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
 public class BrokerageWithdrawPageReqVO extends PageParam {
 
     @Schema(description = "用户编号", example = "11436")
     private Long userId;
 
-    @Schema(description = "提现类型", example = "1")
+    @Schema(description = "提现类型，参见 BrokerageWithdrawTypeEnum 枚举", example = "1")
     @InEnum(value = BrokerageWithdrawTypeEnum.class, message = "提现类型必须是 {value}")
     private Integer type;
 
@@ -36,7 +32,7 @@ public class BrokerageWithdrawPageReqVO extends PageParam {
     @Schema(description = "银行名称", example = "1")
     private String bankName;
 
-    @Schema(description = "状态", example = "1")
+    @Schema(description = "状态，参见 BrokerageWithdrawStatusEnum 枚举", example = "10")
     @InEnum(value = BrokerageWithdrawStatusEnum.class, message = "状态必须是 {value}")
     private Integer status;
 

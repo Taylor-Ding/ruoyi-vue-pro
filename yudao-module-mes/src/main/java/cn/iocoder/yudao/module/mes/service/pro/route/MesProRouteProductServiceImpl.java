@@ -5,6 +5,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.mes.controller.admin.pro.route.vo.product.MesProRouteProductSaveReqVO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.pro.route.MesProRouteProductDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.pro.route.MesProRouteProductMapper;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,10 +30,10 @@ public class MesProRouteProductServiceImpl implements MesProRouteProductService 
     private MesProRouteProductMapper routeProductMapper;
 
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesProRouteService routeService;
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesProRouteProductBomService routeProductBomService;
 
     @Override
@@ -77,19 +78,31 @@ public class MesProRouteProductServiceImpl implements MesProRouteProductService 
         routeProductMapper.deleteById(id);
     }
 
-    private void validateRouteProductExists(Long id) {
+    /**
+     * 校验工艺路线产品存在
+     */
+    @VisibleForTesting
+    void validateRouteProductExists(Long id) {
         if (routeProductMapper.selectById(id) == null) {
             throw exception(PRO_ROUTE_PRODUCT_NOT_EXISTS);
         }
     }
 
-    private void validateRouteProductExists(MesProRouteProductDO routeProduct) {
+    /**
+     * 校验已查出的工艺路线产品不为空
+     */
+    @VisibleForTesting
+    void validateRouteProductExists(MesProRouteProductDO routeProduct) {
         if (routeProduct == null) {
             throw exception(PRO_ROUTE_PRODUCT_NOT_EXISTS);
         }
     }
 
-    private void validateItemUnique(Long id, Long itemId) {
+    /**
+     * 校验产品唯一：一个产品只能关联一条工艺路线
+     */
+    @VisibleForTesting
+    void validateItemUnique(Long id, Long itemId) {
         MesProRouteProductDO existing = routeProductMapper.selectByItemId(itemId);
         if (existing == null) {
             return;

@@ -16,7 +16,11 @@ import cn.iocoder.yudao.module.im.enums.ImConversationTypeEnum;
 import cn.iocoder.yudao.module.im.service.message.ImPrivateMessageService;
 import cn.iocoder.yudao.module.im.service.message.dto.ImPrivateMessageSendDTO;
 import cn.iocoder.yudao.module.im.service.websocket.ImWebSocketService;
-import cn.iocoder.yudao.module.im.service.websocket.notification.friend.*;
+import cn.iocoder.yudao.module.im.service.websocket.notification.friend.FriendAddNotification;
+import cn.iocoder.yudao.module.im.service.websocket.notification.friend.FriendBlockNotification;
+import cn.iocoder.yudao.module.im.service.websocket.notification.friend.FriendDeleteNotification;
+import cn.iocoder.yudao.module.im.service.websocket.notification.friend.FriendUnblockNotification;
+import cn.iocoder.yudao.module.im.service.websocket.notification.friend.FriendUpdateNotification;
 import javax.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -57,7 +61,7 @@ public class ImFriendServiceImpl implements ImFriendService {
     @Resource
     private ImWebSocketService websocketService;
     @Resource
-    @Lazy
+    @Lazy // 延迟，避免循环依赖报错：私聊消息发送依赖 ImFriendService#validateFriend
     private ImPrivateMessageService privateMessageService;
 
     @Override
@@ -79,7 +83,7 @@ public class ImFriendServiceImpl implements ImFriendService {
 
     @Override
     public void validateFriend(Long userId, Long peerUserId) {
-        // 好友 ／ 黑名单校验：和私聊消息发送同一套语义；NONE 已删 ／ 未加，BLOCKED 被对方拉黑
+        // 好友 / 黑名单校验：和私聊消息发送同一套语义；NONE 已删 / 未加，BLOCKED 被对方拉黑
         Integer state = getSelf().getFriendState(userId, peerUserId);
         if (ImFriendStateEnum.isNone(state)) {
             throw exception(FRIEND_NOT_FRIEND);
@@ -89,6 +93,9 @@ public class ImFriendServiceImpl implements ImFriendService {
         }
     }
 
+    /**
+     * 获得自身的代理对象，让 {@link #getFriendState(Long, Long)} 上的 @Cacheable 生效
+     */
     private ImFriendService getSelf() {
         return SpringUtil.getBean(getClass());
     }
@@ -300,7 +307,7 @@ public class ImFriendServiceImpl implements ImFriendService {
         // 情况二：复用 DISABLE 旧记录 → 恢复 ENABLE + 重置 silent / pinned / blocked，对齐"重新加好友"语义
         if (exists != null) {
             LocalDateTime now = LocalDateTime.now();
-            friendMapper.updateReAddFields(exists.getId(), CommonStatusEnum.ENABLE.getStatus(), now, now,
+            friendMapper.updateForReAddById(exists.getId(), CommonStatusEnum.ENABLE.getStatus(), now, now,
                     false, false, false, displayName, addSource);
             return;
         }

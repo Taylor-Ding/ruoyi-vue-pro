@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.mes.service.dv.machinery;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
@@ -9,6 +10,7 @@ import cn.iocoder.yudao.module.mes.controller.admin.dv.machinery.vo.MesDvMachine
 import cn.iocoder.yudao.module.mes.controller.admin.dv.machinery.vo.MesDvMachineryImportRespVO;
 import cn.iocoder.yudao.module.mes.controller.admin.dv.machinery.vo.MesDvMachineryPageReqVO;
 import cn.iocoder.yudao.module.mes.controller.admin.dv.machinery.vo.MesDvMachinerySaveReqVO;
+import cn.iocoder.yudao.module.mes.controller.admin.dv.machinery.vo.type.MesDvMachineryTypeListReqVO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.dv.machinery.MesDvMachineryDO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.dv.machinery.MesDvMachineryTypeDO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.md.workstation.MesMdWorkshopDO;
@@ -20,6 +22,7 @@ import cn.iocoder.yudao.module.mes.service.dv.maintenrecord.MesDvMaintenRecordSe
 import cn.iocoder.yudao.module.mes.service.dv.repair.MesDvRepairService;
 import cn.iocoder.yudao.module.mes.service.md.workstation.MesMdWorkshopService;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +30,18 @@ import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
 
 /**
@@ -50,21 +60,21 @@ public class MesDvMachineryServiceImpl implements MesDvMachineryService {
     @Lazy // 延迟加载，避免循环依赖
     private MesDvMachineryTypeService machineryTypeService;
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesMdWorkshopService workshopService;
     @Resource
     private MesWmBarcodeService barcodeService;
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesDvCheckPlanMachineryService checkPlanMachineryService;
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesDvCheckRecordService checkRecordService;
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesDvMaintenRecordService maintenRecordService;
     @Resource
-    @Lazy
+    @Lazy // 延迟加载，避免循环依赖
     private MesDvRepairService repairService;
 
     @Override
@@ -131,7 +141,11 @@ public class MesDvMachineryServiceImpl implements MesDvMachineryService {
         }
     }
 
-    private void validateMachineryCodeUnique(Long id, String code) {
+    /**
+     * 校验设备台账编码唯一；编码为空时不校验
+     */
+    @VisibleForTesting
+    void validateMachineryCodeUnique(Long id, String code) {
         if (code == null) {
             return;
         }
@@ -153,7 +167,7 @@ public class MesDvMachineryServiceImpl implements MesDvMachineryService {
     public PageResult<MesDvMachineryDO> getMachineryPage(MesDvMachineryPageReqVO pageReqVO) {
         // 处理设备类型树形查询：选择父类型时，同时查询所有子类型下的设备
         if (pageReqVO.getMachineryTypeId() != null) {
-            List<MesDvMachineryTypeDO> children = machineryTypeService.getMachineryTypeChildrenList(
+            List<MesDvMachineryTypeDO> children = machineryTypeService.getChildMachineryTypeList(
                     pageReqVO.getMachineryTypeId());
             Set<Long> typeIds = new HashSet<>();
             typeIds.add(pageReqVO.getMachineryTypeId());
@@ -193,29 +207,27 @@ public class MesDvMachineryServiceImpl implements MesDvMachineryService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public MesDvMachineryImportRespVO importMachineryList(List<MesDvMachineryImportExcelVO> importMachineryList,
+    public MesDvMachineryImportRespVO importMachineryList(List<MesDvMachineryImportExcelVO> importMachineries,
                                                           boolean updateSupport) {
         // 1. 参数校验
-        if (CollUtil.isEmpty(importMachineryList)) {
+        if (CollUtil.isEmpty(importMachineries)) {
             throw exception(DV_MACHINERY_IMPORT_LIST_IS_EMPTY);
         }
 
         // 2. 批量加载设备类型和车间，构建编码到实体的映射
         List<MesDvMachineryTypeDO> allTypes = machineryTypeService.getMachineryTypeList(
-                new cn.iocoder.yudao.module.mes.controller.admin.dv.machinery.vo.type.MesDvMachineryTypeListReqVO());
-        Map<String, MesDvMachineryTypeDO> typeCodeMap = allTypes.stream()
-                .collect(Collectors.toMap(MesDvMachineryTypeDO::getCode, t -> t, (a, b) -> a));
+                new MesDvMachineryTypeListReqVO());
+        Map<String, MesDvMachineryTypeDO> typeCodeMap = convertMap(allTypes, MesDvMachineryTypeDO::getCode);
         List<MesMdWorkshopDO> allWorkshops = workshopService.getWorkshopListByStatus(
-                cn.iocoder.yudao.framework.common.enums.CommonStatusEnum.ENABLE.getStatus());
-        Map<String, MesMdWorkshopDO> workshopCodeMap = allWorkshops.stream()
-                .collect(Collectors.toMap(MesMdWorkshopDO::getCode, w -> w, (a, b) -> a));
+                CommonStatusEnum.ENABLE.getStatus());
+        Map<String, MesMdWorkshopDO> workshopCodeMap = convertMap(allWorkshops, MesMdWorkshopDO::getCode);
 
         // 3. 遍历，逐个创建 or 更新
         MesDvMachineryImportRespVO respVO = MesDvMachineryImportRespVO.builder()
                 .createCodes(new ArrayList<>()).updateCodes(new ArrayList<>())
                 .failureCodes(new LinkedHashMap<>()).build();
         AtomicInteger index = new AtomicInteger(1);
-        importMachineryList.forEach(importItem -> {
+        importMachineries.forEach(importItem -> {
             int currentIndex = index.getAndIncrement();
             // 3.1 校验必填字段
             String key = StrUtil.blankToDefault(importItem.getCode(), "第 " + currentIndex + " 行");

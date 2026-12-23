@@ -5,7 +5,12 @@ import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
-import cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.funnel.*;
+import cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.funnel.CrmStatisticFunnelSummaryRespVO;
+import cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.funnel.CrmStatisticsBusinessInversionRateSummaryByDateRespVO;
+import cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.funnel.CrmStatisticsBusinessSummaryByDateRespVO;
+import cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.funnel.CrmStatisticsBusinessSummaryByEndStatusRespVO;
+import cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.funnel.CrmStatisticsBusinessSummaryByStatusRespVO;
+import cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.funnel.CrmStatisticsFunnelReqVO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.business.CrmBusinessDO;
 import cn.iocoder.yudao.module.crm.dal.mysql.statistics.CrmStatisticsFunnelMapper;
 import cn.iocoder.yudao.module.crm.enums.business.CrmBusinessEndStatusEnum;
@@ -36,22 +41,23 @@ public class CrmStatisticsFunnelServiceImpl implements CrmStatisticsFunnelServic
     private CrmStatisticsFunnelMapper funnelMapper;
 
     @Resource
-    private AdminUserApi adminUserApi;
-    @Resource
     private CrmBusinessService businessService;
+
+    @Resource
+    private AdminUserApi adminUserApi;
     @Resource
     private DeptApi deptApi;
 
     @Override
     public CrmStatisticFunnelSummaryRespVO getFunnelSummary(CrmStatisticsFunnelReqVO reqVO) {
-        // 1. 获得用户编号数组
+        // 1. 查询用户编号数组
         List<Long> userIds = getUserIds(reqVO);
         if (CollUtil.isEmpty(userIds)) {
             return null;
         }
         reqVO.setUserIds(userIds);
 
-        // 2. 获得漏斗数据
+        // 2. 查询漏斗数据
         Long customerCount = funnelMapper.selectCustomerCountByDate(reqVO);
         Long businessCount = funnelMapper.selectBusinessCountByDateAndEndStatus(reqVO, null);
         Long businessWinCount = funnelMapper.selectBusinessCountByDateAndEndStatus(reqVO, CrmBusinessEndStatusEnum.WIN.getStatus());
@@ -60,37 +66,37 @@ public class CrmStatisticsFunnelServiceImpl implements CrmStatisticsFunnelServic
 
     @Override
     public List<CrmStatisticsBusinessSummaryByEndStatusRespVO> getBusinessSummaryByEndStatus(CrmStatisticsFunnelReqVO reqVO) {
-        // 1. 获得用户编号数组
+        // 1. 查询用户编号数组
         reqVO.setUserIds(getUserIds(reqVO));
         if (CollUtil.isEmpty(reqVO.getUserIds())) {
             return Collections.emptyList();
         }
 
-        // 2. 获得统计数据
+        // 2. 查询统计数据
         return funnelMapper.selectBusinessSummaryListGroupByEndStatus(reqVO);
     }
 
     @Override
     public List<CrmStatisticsBusinessSummaryByStatusRespVO> getBusinessSummaryByStatus(CrmStatisticsFunnelReqVO reqVO) {
-        // 1. 获得用户编号数组
+        // 1. 查询用户编号数组
         reqVO.setUserIds(getUserIds(reqVO));
         if (CollUtil.isEmpty(reqVO.getUserIds())) {
             return Collections.emptyList();
         }
 
-        // 2. 获得统计数据
+        // 2. 查询统计数据
         return funnelMapper.selectBusinessSummaryListGroupByStatus(reqVO);
     }
 
     @Override
     public List<CrmStatisticsBusinessSummaryByDateRespVO> getBusinessSummaryByDate(CrmStatisticsFunnelReqVO reqVO) {
-        // 1. 获得用户编号数组
+        // 1. 查询用户编号数组
         reqVO.setUserIds(getUserIds(reqVO));
         if (CollUtil.isEmpty(reqVO.getUserIds())) {
             return Collections.emptyList();
         }
 
-        // 2. 按天统计，获取分项统计数据
+        // 2. 按天统计，查询分项统计数据
         List<CrmStatisticsBusinessSummaryByDateRespVO> businessSummaryList = funnelMapper.selectBusinessSummaryGroupByDate(reqVO);
         // 3. 按照日期间隔，合并数据
         List<LocalDateTime[]> timeRanges = LocalDateTimeUtils.getDateRangeList(reqVO.getTimes()[0], reqVO.getTimes()[1], reqVO.getInterval());
@@ -110,13 +116,13 @@ public class CrmStatisticsFunnelServiceImpl implements CrmStatisticsFunnelServic
 
     @Override
     public List<CrmStatisticsBusinessInversionRateSummaryByDateRespVO> getBusinessInversionRateSummaryByDate(CrmStatisticsFunnelReqVO reqVO) {
-        // 1. 获得用户编号数组
+        // 1. 查询用户编号数组
         reqVO.setUserIds(getUserIds(reqVO));
         if (CollUtil.isEmpty(reqVO.getUserIds())) {
             return Collections.emptyList();
         }
 
-        // 2. 按天统计，获取分项统计数据
+        // 2. 按天统计，查询分项统计数据
         List<CrmStatisticsBusinessInversionRateSummaryByDateRespVO> businessSummaryList = funnelMapper.selectBusinessInversionRateSummaryByDate(reqVO);
         // 3. 按照日期间隔，合并数据
         List<LocalDateTime[]> timeRanges = LocalDateTimeUtils.getDateRangeList(reqVO.getTimes()[0], reqVO.getTimes()[1], reqVO.getInterval());
@@ -134,18 +140,18 @@ public class CrmStatisticsFunnelServiceImpl implements CrmStatisticsFunnelServic
     }
 
     @Override
-    public PageResult<CrmBusinessDO> getBusinessPageByDate(CrmStatisticsFunnelReqVO pageVO) {
-        // 1. 获得用户编号数组
-        pageVO.setUserIds(getUserIds(pageVO));
-        if (CollUtil.isEmpty(pageVO.getUserIds())) {
+    public PageResult<CrmBusinessDO> getBusinessPageByDate(CrmStatisticsFunnelReqVO pageReqVO) {
+        // 1. 查询用户编号数组
+        pageReqVO.setUserIds(getUserIds(pageReqVO));
+        if (CollUtil.isEmpty(pageReqVO.getUserIds())) {
             return PageResult.empty();
         }
         // 2. 执行查询
-        return businessService.getBusinessPageByDate(pageVO);
+        return businessService.getBusinessPageByDate(pageReqVO);
     }
 
     /**
-     * 获取用户编号数组。如果用户编号为空, 则获得部门下的用户编号数组，包括子部门的所有用户编号
+     * 查询用户编号数组。如果用户编号为空, 则查询部门下的用户编号数组，包括子部门的所有用户编号
      *
      * @param reqVO 请求参数
      * @return 用户编号数组
@@ -156,11 +162,13 @@ public class CrmStatisticsFunnelServiceImpl implements CrmStatisticsFunnelServic
             return ListUtil.of(reqVO.getUserId());
         }
         // 情况二：选中某个部门
-        // 2.1 获得部门列表
-        List<Long> deptIds = convertList(deptApi.getChildDeptList(reqVO.getDeptId()), DeptRespDTO::getId);
+        // 2.1 查询部门列表
+        List<DeptRespDTO> childDepts = deptApi.getChildDeptList(reqVO.getDeptId());
+        List<Long> deptIds = convertList(childDepts, DeptRespDTO::getId);
         deptIds.add(reqVO.getDeptId());
-        // 2.2 获得用户编号
-        return convertList(adminUserApi.getUserListByDeptIds(deptIds), AdminUserRespDTO::getId);
+        // 2.2 查询用户编号
+        List<AdminUserRespDTO> users = adminUserApi.getUserListByDeptIds(deptIds);
+        return convertList(users, AdminUserRespDTO::getId);
     }
 
 }

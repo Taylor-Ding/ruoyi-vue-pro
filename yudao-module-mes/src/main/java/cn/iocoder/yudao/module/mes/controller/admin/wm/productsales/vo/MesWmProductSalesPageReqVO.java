@@ -1,10 +1,10 @@
 package cn.iocoder.yudao.module.mes.controller.admin.wm.productsales.vo;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.mes.enums.wm.MesWmProductSalesStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
@@ -13,8 +13,6 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Schema(description = "管理后台 - MES 销售出库单分页 Request VO")
 @Data
-@EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
 public class MesWmProductSalesPageReqVO extends PageParam {
 
     @Schema(description = "出库单号", example = "PS2026030001")
@@ -29,7 +27,8 @@ public class MesWmProductSalesPageReqVO extends PageParam {
     @Schema(description = "客户编号", example = "1")
     private Long clientId;
 
-    @Schema(description = "状态", example = "0")
+    @Schema(description = "状态，参见 MesWmProductSalesStatusEnum 枚举", example = "0")
+    @InEnum(MesWmProductSalesStatusEnum.class)
     private Integer status;
 
     @Schema(description = "计划发货日期")

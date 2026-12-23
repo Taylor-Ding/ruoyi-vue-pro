@@ -13,7 +13,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -32,7 +39,7 @@ public class MesMdItemTypeController {
     private MesMdItemTypeService itemTypeService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建物料产品分类")
+    @Operation(summary = "新增物料产品分类")
     @PreAuthorize("@ss.hasPermission('mes:md-item-type:create')")
     public CommonResult<Long> createItemType(@Valid @RequestBody MesMdItemTypeSaveReqVO createReqVO) {
         return success(itemTypeService.createItemType(createReqVO));
@@ -56,7 +63,7 @@ public class MesMdItemTypeController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得物料产品分类")
+    @Operation(summary = "查询物料产品分类")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:md-item-type:query')")
     public CommonResult<MesMdItemTypeRespVO> getItemType(@RequestParam("id") Long id) {
@@ -65,7 +72,7 @@ public class MesMdItemTypeController {
     }
 
     @GetMapping("/list")
-    @Operation(summary = "获得物料产品分类列表")
+    @Operation(summary = "查询物料产品分类列表")
     @PreAuthorize("@ss.hasPermission('mes:md-item-type:query')")
     public CommonResult<List<MesMdItemTypeRespVO>> getItemTypeList(@Valid MesMdItemTypeListReqVO listReqVO) {
         List<MesMdItemTypeDO> list = itemTypeService.getItemTypeList(listReqVO);
@@ -73,8 +80,8 @@ public class MesMdItemTypeController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得物料产品分类精简列表", description = "只包含被开启的分类，主要用于前端的下拉选项")
-    public CommonResult<List<MesMdItemTypeRespVO>> getItemTypeSimpleList() {
+    @Operation(summary = "查询物料产品分类精简列表", description = "只包含被开启的分类，主要用于前端的下拉选项")
+    public CommonResult<List<MesMdItemTypeRespVO>> getSimpleItemTypeList() {
         List<MesMdItemTypeDO> list = itemTypeService.getItemTypeList(
                 new MesMdItemTypeListReqVO().setStatus(CommonStatusEnum.ENABLE.getStatus()));
         return success(convertList(list, itemType -> new MesMdItemTypeRespVO()

@@ -31,6 +31,7 @@ public class PmsKnowledgeDocumentShareControllerTest {
                 .setType(PmsKnowledgeDocumentTypeEnum.FILE.getType()).setContent(rawUrl).setFileType("pdf");
         PmsKnowledgeDocumentShareService shareService = mock(PmsKnowledgeDocumentShareService.class);
         FileApi fileApi = mock(FileApi.class);
+        // mock 方法（并注入 Controller）
         when(shareService.getDocumentByShareToken(token)).thenReturn(document);
         when(fileApi.presignGetUrl(rawUrl, null)).thenReturn(previewUrl);
         PmsKnowledgeDocumentShareController controller = new PmsKnowledgeDocumentShareController();
@@ -39,7 +40,6 @@ public class PmsKnowledgeDocumentShareControllerTest {
 
         // 调用
         PmsKnowledgeDocumentSharePublicRespVO result = controller.getDocumentByToken(token).getData();
-
         // 断言
         assertNull(result.getContent());
         assertEquals(previewUrl, result.getPreviewUrl());

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.mes.service.wm.transfer;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
@@ -16,7 +17,8 @@ import cn.iocoder.yudao.module.mes.enums.wm.MesWmTransactionTypeEnum;
 import cn.iocoder.yudao.module.mes.enums.wm.MesWmTransferStatusEnum;
 import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.MesWmTransactionService;
-import cn.iocoder.yudao.module.mes.service.wm.transaction.dto.MesWmTransactionSaveReqDTO;
+import cn.iocoder.yudao.module.mes.service.wm.transaction.bo.MesWmTransactionSaveReqBO;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -124,7 +126,7 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
         // 校验存在 + 待确认状态
         MesWmTransferDO transfer = validateTransferExistsAndConfirm(id);
 
-        // 更新状态：待确认 -> 待上架
+        // 更新状态：待确认 → 待上架
         transfer.setStatus(MesWmTransferStatusEnum.APPROVING.getStatus());
         transfer.setConfirmFlag(true);
         transferMapper.updateById(transfer);
@@ -149,7 +151,7 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
             }
         }
 
-        // 2. 更新状态：待上架 -> 待执行
+        // 2. 更新状态：待上架 → 待执行
         transfer.setStatus(MesWmTransferStatusEnum.APPROVED.getStatus());
         transferMapper.updateById(transfer);
     }
@@ -167,7 +169,7 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
         // 2. 创建库存事务（调拨移出 + 调拨移入）
         createTransferTransactions(transfer, lines);
 
-        // 3. 更新状态：待执行 -> 已完成
+        // 3. 更新状态：待执行 → 已完成
         transfer.setStatus(MesWmTransferStatusEnum.FINISHED.getStatus());
         transferMapper.updateById(transfer);
 
@@ -191,7 +193,7 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
             List<MesWmTransferDetailDO> details = detailMap.getOrDefault(line.getId(), Collections.emptyList());
             for (MesWmTransferDetailDO detail : details) {
                 // 2.1 先执行出库：调拨移出（从源仓库扣减库存），出库数量基于当前明细的数量
-                Long outTransactionId = wmTransactionService.createTransaction(new MesWmTransactionSaveReqDTO()
+                Long outTransactionId = wmTransactionService.createTransaction(new MesWmTransactionSaveReqBO()
                         .setType(MesWmTransactionTypeEnum.MOVE_OUT.getType()).setItemId(line.getItemId())
                         .setQuantity(detail.getQuantity().negate()) // 库存减少（按 detail 的数量出）
                         .setBatchId(line.getBatchId())
@@ -199,7 +201,7 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
                         .setBizType(MesBizTypeConstants.WM_TRANSFER_OUT).setBizId(transfer.getId())
                         .setBizCode(transfer.getCode()).setBizLineId(line.getId()));
                 // 2.2 再执行入库：调拨移入（向目标仓库增加库存），入库数量等于相同明细的数量
-                wmTransactionService.createTransaction(new MesWmTransactionSaveReqDTO()
+                wmTransactionService.createTransaction(new MesWmTransactionSaveReqBO()
                         .setType(MesWmTransactionTypeEnum.MOVE_IN.getType()).setItemId(line.getItemId()) // 物料信息来自 line
                         .setQuantity(detail.getQuantity()) // 库存增加（按 detail 的数量入）
                         .setBatchId(line.getBatchId()) // 批次信息来自 line
@@ -222,7 +224,7 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
             freezeTransferLineStocks(id, false);
         }
 
-        // 更新状态 -> 已取消
+        // 更新状态 → 已取消
         transfer.setStatus(MesWmTransferStatusEnum.CANCELED.getStatus());
         transferMapper.updateById(transfer);
     }
@@ -241,22 +243,25 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
 
     // ==================== 私有方法 ====================
 
-    private void validateCodeUnique(Long id, String code) {
+    /**
+     * 校验转移单编码唯一
+     */
+    @VisibleForTesting
+    void validateCodeUnique(Long id, String code) {
         MesWmTransferDO transfer = transferMapper.selectByCode(code);
         if (transfer == null) {
             return;
         }
-        // 如果 id 为空，说明是新增，存在同名则报错
-        if (id == null) {
-            throw exception(WM_TRANSFER_CODE_DUPLICATE);
-        }
-        // 如果 id 不为空，说明是修改，存在同名且不是自己则报错
-        if (!transfer.getId().equals(id)) {
+        if (ObjUtil.notEqual(transfer.getId(), id)) {
             throw exception(WM_TRANSFER_CODE_DUPLICATE);
         }
     }
 
-    private MesWmTransferDO validateTransferExistsAndDraft(Long id) {
+    /**
+     * 校验转移单存在，且为草稿状态
+     */
+    @VisibleForTesting
+    MesWmTransferDO validateTransferExistsAndDraft(Long id) {
         MesWmTransferDO transfer = transferMapper.selectById(id);
         if (transfer == null) {
             throw exception(WM_TRANSFER_NOT_EXISTS);
@@ -267,7 +272,11 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
         return transfer;
     }
 
-    private MesWmTransferDO validateTransferExistsAndConfirm(Long id) {
+    /**
+     * 校验转移单存在，且为待确认状态
+     */
+    @VisibleForTesting
+    MesWmTransferDO validateTransferExistsAndConfirm(Long id) {
         MesWmTransferDO transfer = transferMapper.selectById(id);
         if (transfer == null) {
             throw exception(WM_TRANSFER_NOT_EXISTS);
@@ -278,7 +287,11 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
         return transfer;
     }
 
-    private MesWmTransferDO validateTransferExistsAndApproving(Long id) {
+    /**
+     * 校验转移单存在，且为待上架状态
+     */
+    @VisibleForTesting
+    MesWmTransferDO validateTransferExistsAndApproving(Long id) {
         MesWmTransferDO transfer = transferMapper.selectById(id);
         if (transfer == null) {
             throw exception(WM_TRANSFER_NOT_EXISTS);
@@ -289,7 +302,11 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
         return transfer;
     }
 
-    private MesWmTransferDO validateTransferExistsAndApproved(Long id) {
+    /**
+     * 校验转移单存在，且为待执行状态
+     */
+    @VisibleForTesting
+    MesWmTransferDO validateTransferExistsAndApproved(Long id) {
         MesWmTransferDO transfer = transferMapper.selectById(id);
         if (transfer == null) {
             throw exception(WM_TRANSFER_NOT_EXISTS);
@@ -300,7 +317,11 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
         return transfer;
     }
 
-    private MesWmTransferDO validateTransferExistsAndNotFinished(Long id) {
+    /**
+     * 校验转移单存在，且不是已完成、已取消状态
+     */
+    @VisibleForTesting
+    MesWmTransferDO validateTransferExistsAndNotFinished(Long id) {
         MesWmTransferDO transfer = transferMapper.selectById(id);
         if (transfer == null) {
             throw exception(WM_TRANSFER_NOT_EXISTS);
@@ -312,6 +333,9 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
         return transfer;
     }
 
+    /**
+     * 冻结或解冻转移单行关联的来源库存台账
+     */
     private void freezeTransferLineStocks(Long transferId, boolean frozen) {
         List<MesWmTransferLineDO> lines = transferLineService.getTransferLineListByTransferId(transferId);
         if (CollUtil.isEmpty(lines)) {
@@ -319,7 +343,7 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
         }
         List<Long> materialStockIds = convertList(lines,
                 MesWmTransferLineDO::getMaterialStockId, line -> line.getMaterialStockId() != null);
-        materialStockService.updateMaterialStockFrozen(materialStockIds, frozen);
+        materialStockService.updateMaterialStockListFrozen(materialStockIds, frozen);
     }
 
 }

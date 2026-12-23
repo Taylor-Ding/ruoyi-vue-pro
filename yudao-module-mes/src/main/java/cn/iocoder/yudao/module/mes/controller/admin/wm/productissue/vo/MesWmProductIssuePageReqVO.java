@@ -1,9 +1,10 @@
 package cn.iocoder.yudao.module.mes.controller.admin.wm.productissue.vo;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.mes.enums.wm.MesWmProductIssueStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
@@ -12,7 +13,6 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Schema(description = "管理后台 - MES 领料出库单分页 Request VO")
 @Data
-@EqualsAndHashCode(callSuper = true)
 public class MesWmProductIssuePageReqVO extends PageParam {
 
     @Schema(description = "领料单编号", example = "ISSUE20250226001")
@@ -33,7 +33,8 @@ public class MesWmProductIssuePageReqVO extends PageParam {
     @Schema(description = "客户ID", example = "1")
     private Long clientId;
 
-    @Schema(description = "状态", example = "10")
+    @Schema(description = "状态，参见 MesWmProductIssueStatusEnum 枚举", example = "0")
+    @InEnum(MesWmProductIssueStatusEnum.class)
     private Integer status;
 
     @Schema(description = "领料日期范围")

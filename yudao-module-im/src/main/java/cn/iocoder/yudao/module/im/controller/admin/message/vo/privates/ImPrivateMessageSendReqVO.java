@@ -10,9 +10,6 @@ import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 
-/**
- * 私聊消息发送 Request VO
- */
 @Schema(description = "管理后台 - 私聊消息发送 Request VO")
 @Data
 public class ImPrivateMessageSendReqVO {
@@ -25,7 +22,7 @@ public class ImPrivateMessageSendReqVO {
     @NotNull(message = "接收人编号不能为空")
     private Long receiverId;
 
-    @Schema(description = "消息类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @Schema(description = "消息类型，参见 ImContentTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "101")
     @NotNull(message = "消息类型不能为空")
     @InEnum(ImContentTypeEnum.class)
     private Integer type;

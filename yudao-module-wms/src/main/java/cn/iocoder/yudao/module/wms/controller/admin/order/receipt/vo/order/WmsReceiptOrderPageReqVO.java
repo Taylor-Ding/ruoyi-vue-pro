@@ -6,8 +6,6 @@ import cn.iocoder.yudao.module.wms.enums.order.WmsOrderStatusEnum;
 import cn.iocoder.yudao.module.wms.enums.order.WmsReceiptOrderTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
@@ -17,14 +15,12 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Schema(description = "管理后台 - WMS 入库单分页 Request VO")
 @Data
-@EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
 public class WmsReceiptOrderPageReqVO extends PageParam {
 
     @Schema(description = "入库单号", example = "RK202605110001")
     private String no;
 
-    @Schema(description = "单据状态", example = "0")
+    @Schema(description = "单据状态，参见 WmsOrderStatusEnum 枚举", example = "0")
     @InEnum(WmsOrderStatusEnum.class)
     private Integer status;
 
@@ -50,7 +46,7 @@ public class WmsReceiptOrderPageReqVO extends PageParam {
     @Schema(description = "最大总金额", example = "1000.00")
     private BigDecimal totalPriceMax;
 
-    @Schema(description = "入库类型", example = "101")
+    @Schema(description = "入库类型，参见 WmsReceiptOrderTypeEnum 枚举", example = "101")
     @InEnum(WmsReceiptOrderTypeEnum.class)
     private Integer type;
 

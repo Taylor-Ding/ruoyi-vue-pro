@@ -84,7 +84,7 @@ public class BargainHelpServiceImpl implements BargainHelpService {
 
         // 5. 判断砍价记录是否完成
         Boolean success = record.getBargainPrice() - reducePrice <= activity.getBargainMinPrice() // 情况一：砍价已经砍到最低价
-                || bargainHelpMapper.selectUserCountMapByRecordId(reqVO.getRecordId()) >= activity.getHelpMaxCount(); // 情况二：砍价助力已经达到上限
+                || bargainHelpMapper.selectCountByRecordId(reqVO.getRecordId()) >= activity.getHelpMaxCount(); // 情况二：砍价助力已经达到上限
         if (!bargainRecordService.updateBargainRecordBargainPrice(
                 record.getId(), record.getBargainPrice(), reducePrice, success)) {
             // 多人一起砍价，需要重试
@@ -94,6 +94,13 @@ public class BargainHelpServiceImpl implements BargainHelpService {
     }
 
     // TODO 芋艿：优化点：实现一个更随机的逻辑，可以按照你自己的业务；
+    /**
+     * 计算本次助力减少的价格
+     *
+     * @param activity 砍价活动
+     * @param record   砍价记录
+     * @return 减少的价格，单位：分
+     */
     private Integer calculateReducePrice(BargainActivityDO activity, BargainRecordDO record) {
         // 1. 随机金额
         Integer reducePrice = MathUtil.randomInt(activity.getBargainMinPrice(),
@@ -106,17 +113,17 @@ public class BargainHelpServiceImpl implements BargainHelpService {
     }
 
     @Override
-    public Map<Long, Integer> getBargainHelpUserCountMapByActivity(Collection<Long> activityIds) {
-        return bargainHelpMapper.selectUserCountMapByActivityId(activityIds);
+    public Map<Long, Integer> getBargainHelpUserCountMapByActivityIds(Collection<Long> activityIds) {
+        return bargainHelpMapper.selectUserCountMapByActivityIds(activityIds);
     }
 
     @Override
-    public Map<Long, Integer> getBargainHelpUserCountMapByRecord(Collection<Long> recordIds) {
-        return bargainHelpMapper.selectUserCountMapByRecordId(recordIds);
+    public Map<Long, Integer> getBargainHelpUserCountMapByRecordIds(Collection<Long> recordIds) {
+        return bargainHelpMapper.selectUserCountMapByRecordIds(recordIds);
     }
 
     @Override
-    public Long getBargainHelpCountByActivity(Long activityId, Long userId) {
+    public Long getBargainHelpCountByActivityIdAndUserId(Long activityId, Long userId) {
         return bargainHelpMapper.selectCountByUserIdAndActivityId(userId, activityId);
     }
 

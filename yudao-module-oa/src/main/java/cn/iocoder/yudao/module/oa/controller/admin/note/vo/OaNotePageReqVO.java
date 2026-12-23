@@ -6,7 +6,6 @@ import cn.iocoder.yudao.module.oa.enums.note.OaNoteTypeEnum;
 import cn.iocoder.yudao.module.oa.enums.schedule.OaPriorityEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
@@ -15,7 +14,6 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Schema(description = "管理后台 - OA 笔记分页 Request VO")
 @Data
-@EqualsAndHashCode(callSuper = true)
 public class OaNotePageReqVO extends PageParam {
 
     @Schema(description = "标题", example = "会议纪要")
@@ -24,11 +22,11 @@ public class OaNotePageReqVO extends PageParam {
     @Schema(description = "目录编号", example = "1024")
     private Long categoryId;
 
-    @Schema(description = "笔记类型", example = "1")
+    @Schema(description = "笔记类型，参见 OaNoteTypeEnum 枚举", example = "1")
     @InEnum(value = OaNoteTypeEnum.class, message = "笔记类型必须是 {value}")
     private Integer type;
 
-    @Schema(description = "优先级", example = "1")
+    @Schema(description = "优先级，参见 OaPriorityEnum 枚举", example = "1")
     @InEnum(value = OaPriorityEnum.class, message = "优先级必须是 {value}")
     private Integer priority;
 

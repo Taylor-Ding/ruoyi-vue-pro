@@ -19,6 +19,13 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import javax.annotation.security.PermitAll;
 import javax.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.servlet.ServletUtils.getClientIP;
@@ -34,15 +41,15 @@ public class PayDemoOrderController {
     private PayDemoOrderService payDemoOrderService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建示例订单")
+    @Operation(summary = "新增示例订单")
     public CommonResult<Long> createDemoOrder(@Valid @RequestBody PayDemoOrderCreateReqVO createReqVO) {
         return success(payDemoOrderService.createDemoOrder(getLoginUserId(), createReqVO));
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得示例订单分页")
-    public CommonResult<PageResult<PayDemoOrderRespVO>> getDemoOrderPage(@Valid PageParam pageVO) {
-        PageResult<PayDemoOrderDO> pageResult = payDemoOrderService.getDemoOrderPage(pageVO);
+    @Operation(summary = "查询示例订单分页")
+    public CommonResult<PageResult<PayDemoOrderRespVO>> getDemoOrderPage(@Valid PageParam pageReqVO) {
+        PageResult<PayDemoOrderDO> pageResult = payDemoOrderService.getDemoOrderPage(pageReqVO);
         return success(BeanUtils.toBean(pageResult, PayDemoOrderRespVO.class));
     }
 

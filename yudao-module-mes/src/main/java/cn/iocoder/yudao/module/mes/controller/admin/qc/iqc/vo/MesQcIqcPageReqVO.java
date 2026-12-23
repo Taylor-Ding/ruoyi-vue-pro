@@ -1,10 +1,10 @@
 package cn.iocoder.yudao.module.mes.controller.admin.qc.iqc.vo;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.mes.enums.qc.MesQcCheckResultEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
@@ -13,8 +13,6 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Schema(description = "管理后台 - MES 来料检验单分页 Request VO")
 @Data
-@EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
 public class MesQcIqcPageReqVO extends PageParam {
 
     @Schema(description = "检验单编号", example = "IQC2025")
@@ -29,7 +27,8 @@ public class MesQcIqcPageReqVO extends PageParam {
     @Schema(description = "产品物料 ID", example = "20")
     private Long itemId;
 
-    @Schema(description = "检测结果", example = "1")
+    @Schema(description = "检测结果，参见 MesQcCheckResultEnum 枚举", example = "1")
+    @InEnum(MesQcCheckResultEnum.class)
     private Integer checkResult;
 
     @Schema(description = "检测人员用户 ID", example = "1")
